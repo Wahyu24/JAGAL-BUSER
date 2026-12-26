@@ -1,0 +1,2104 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>JAGAL COMMAND // OPS-KAMPAR • KRING-33 POLSEK KAMPAR</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #050608;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(220, 38, 38, 0.16), transparent 55%),
+                linear-gradient(rgba(234, 179, 8, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(234, 179, 8, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 28px 28px, 28px 28px;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-tactical { font-family: 'Chakra Petch', sans-serif; letter-spacing: 0.04em; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        .hud-panel {
+            background: linear-gradient(180deg, rgba(17, 20, 28, 0.96) 0%, rgba(10, 12, 17, 0.98) 100%);
+            border: 1px solid rgba(234, 179, 8, 0.25);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(234, 179, 8, 0.12);
+        }
+        .hud-crimson {
+            border-color: rgba(220, 38, 38, 0.5);
+            box-shadow: 0 0 28px rgba(220, 38, 38, 0.22), inset 0 1px 0 rgba(234, 179, 8, 0.15);
+        }
+        .emblem-glow {
+            filter: drop-shadow(0 0 12px rgba(234, 179, 8, 0.35)) drop-shadow(0 0 22px rgba(220, 38, 38, 0.35));
+        }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #050608; }
+        ::-webkit-scrollbar-thumb { background: #7f1d1d; border-radius: 4px; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake { animation: shake 0.35s ease-in-out; }
+
+        .leaflet-container { background: #050608 !important; font-family: 'Inter', sans-serif !important; }
+        .village-tooltip {
+            background: rgba(10, 12, 17, 0.95) !important;
+            border: 1px solid rgba(234, 179, 8, 0.45) !important;
+            color: #fef08a !important;
+            font-size: 10px !important;
+            font-weight: 800 !important;
+            padding: 1px 5px !important;
+            border-radius: 4px !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.85) !important;
+            white-space: nowrap !important;
+        }
+        .village-tooltip::before { display: none !important; }
+
+        #svg-tactical-map { touch-action: none; cursor: grab; }
+        #svg-tactical-map:active { cursor: grabbing; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden selection:bg-red-600 selection:text-white">
+
+    <!-- HIDDEN FILE INPUT UNTUK GANTI LOGO LANGSUNG -->
+    <input type="file" id="global-logo-file-input" accept="image/*" class="hidden">
+
+    <!-- =========================================================
+         1. LAYAR KUNCI PIN (BLACK OPS RESERSE KRIMINAL)
+    ========================================================== -->
+    <div id="pin-screen" class="fixed inset-0 z-50 bg-[#050608]/95 backdrop-blur-md flex flex-col items-center justify-center p-4 overflow-y-auto">
+        <div id="pin-card" class="w-full max-w-sm hud-panel hud-crimson rounded-2xl p-5 text-center relative overflow-hidden my-auto">
+            <!-- Corner HUD Framing -->
+            <div class="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-amber-400"></div>
+            <div class="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-amber-400"></div>
+            <div class="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-red-600"></div>
+            <div class="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-red-600"></div>
+
+            <!-- LOGO KLIK LANGSUNG UNTUK PASANG FOTO ASLI (.JPG) -->
+            <div onclick="triggerLogoUpload()" title="Ketuk logo untuk memasang foto asli TIM JAGAL (.JPG)" class="group relative w-[200px] h-[200px] mx-auto mb-2 cursor-pointer select-none">
+                <div id="pin-logo-container" class="w-full h-full emblem-glow transition-transform duration-200 group-hover:scale-[1.03]"></div>
+                <div class="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/50 text-[9.5px] font-bold text-amber-300 group-hover:bg-amber-400 group-hover:text-slate-950 transition">
+                    <span>📷 KETUK LOGO UNTUK GANTI FOTO ASLI (.JPG)</span>
+                </div>
+            </div>
+
+            <div class="mt-4 inline-block px-2.5 py-0.5 bg-red-600/20 border border-red-500/50 rounded text-[10px] font-tactical font-bold text-red-400 tracking-widest uppercase">
+                KRING-33 • POLSEK KAMPAR
+            </div>
+            <h1 class="text-lg sm:text-xl font-tactical font-bold tracking-wider text-amber-400 mt-0.5">JAGAL COMMAND // OPS-KAMPAR</h1>
+            <p class="text-[11px] text-slate-400">Kampar • Kampar Utara • Rumbio Jaya</p>
+
+            <!-- Indikator 4 Digit PIN -->
+            <div id="pin-dots" class="flex justify-center gap-4 my-3.5">
+                <div class="pin-dot w-4 h-4 rotate-45 border-2 border-amber-500/50 bg-transparent transition-all"></div>
+                <div class="pin-dot w-4 h-4 rotate-45 border-2 border-amber-500/50 bg-transparent transition-all"></div>
+                <div class="pin-dot w-4 h-4 rotate-45 border-2 border-amber-500/50 bg-transparent transition-all"></div>
+                <div class="pin-dot w-4 h-4 rotate-45 border-2 border-amber-500/50 bg-transparent transition-all"></div>
+            </div>
+            <p id="pin-msg" class="text-xs font-bold text-red-400 h-4 mb-1.5"></p>
+
+            <!-- Numpad -->
+            <div class="grid grid-cols-3 gap-2 max-w-[260px] mx-auto">
+                <button type="button" data-key="1" class="pin-btn py-2.5 bg-[#141821] hover:bg-red-950/60 active:bg-red-600 border border-amber-500/20 rounded-xl text-lg font-bold font-mono text-amber-300 transition">1</button>
+                <button type="button" data-key="2" class="pin-btn py-2.5 bg-[#141821] hover:bg-red-950/60 active:bg-red-600 border border-amber-500/20 rounded-xl text-lg font-bold font-mono text-amber-300 transition">2</button>
+                <button type="button" data-key="3" class="pin-btn py-2.5 bg-[#141821] hover:bg-red-950/60 active:bg-red-600 border border-amber-500/20 rounded-xl text-lg font-bold font-mono text-amber-300 transition">3</button>
+                <button type="button" data-key="4" class="pin-btn py-2.5 bg-[#141821] hover:bg-red-950/60 active:bg-red-600 border border-amber-500/20 rounded-xl text-lg font-bold font-mono text-amber-300 transition">4</button>
+                <button type="button" data-key="5" class="pin-btn py-2.5 bg-[#141821] hover:bg-red-950/60 active:bg-red-600 border border-amber-500/20 rounded-xl text-lg font-bold font-mono text-amber-300 transition">5</button>
+                <button type="button" data-key="6" class="pin-btn py-2.5 bg-[#141821] hover:bg-red-950/60 active:bg-red-600 border border-amber-500/20 rounded-xl text-lg font-bold font-mono text-amber-300 transition">6</button>
+                <button type="button" data-key="7" class="pin-btn py-2.5 bg-[#141821] hover:bg-red-950/60 active:bg-red-600 border border-amber-500/20 rounded-xl text-lg font-bold font-mono text-amber-300 transition">7</button>
+                <button type="button" data-key="8" class="pin-btn py-2.5 bg-[#141821] hover:bg-red-950/60 active:bg-red-600 border border-amber-500/20 rounded-xl text-lg font-bold font-mono text-amber-300 transition">8</button>
+                <button type="button" data-key="9" class="pin-btn py-2.5 bg-[#141821] hover:bg-red-950/60 active:bg-red-600 border border-amber-500/20 rounded-xl text-lg font-bold font-mono text-amber-300 transition">9</button>
+                <button type="button" id="btn-pin-clear" class="py-2.5 bg-black/80 hover:bg-slate-900 border border-slate-800 rounded-xl text-xs font-bold text-slate-400">HAPUS</button>
+                <button type="button" data-key="0" class="pin-btn py-2.5 bg-[#141821] hover:bg-red-950/60 active:bg-red-600 border border-amber-500/20 rounded-xl text-lg font-bold font-mono text-amber-300 transition">0</button>
+                <button type="button" id="btn-pin-back" class="py-2.5 bg-black/80 hover:bg-slate-900 border border-slate-800 rounded-xl text-xs font-bold text-slate-400">⌫</button>
+            </div>
+
+            <div class="mt-2.5 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
+                Master PIN: <span class="font-mono text-amber-400 font-bold">1122</span> • PIN Umpan: <span class="font-mono text-red-400 font-bold">9999</span>
+            </div>
+
+            <div class="mt-2 flex flex-col gap-1">
+                <button type="button" id="btn-bypass-pin" class="w-full py-2.5 px-3 bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 border border-amber-400/50 rounded-xl text-xs font-tactical font-bold text-white tracking-wider shadow-lg shadow-red-900/50 transition">
+                    ⚡ MASUK CEPAT (DARURAT)
+                </button>
+                <button type="button" id="btn-reset-pin" class="text-[11px] text-slate-500 hover:text-amber-400 underline">
+                    Reset PIN ke 1122
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         2. MODE PENYAMARAN (KALKULATOR DAGANG v2.4.1)
+    ========================================================== -->
+    <div id="stealth-screen" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-4">
+        <div class="w-full max-w-xs bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl">
+            <div class="flex justify-between items-center mb-3">
+                <span class="text-xs font-bold text-slate-400">Kalkulator Dagang <span id="stealth-secret-trigger" class="text-slate-300 font-mono cursor-pointer select-none px-1 py-0.5 rounded hover:bg-slate-800">v2.4.1</span></span>
+                <span class="text-[10px] text-slate-500">Ketuk v2.4.1 3x</span>
+            </div>
+            <div id="calc-display" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-right font-mono text-2xl font-bold text-white mb-4 overflow-x-auto">0</div>
+            <div class="grid grid-cols-4 gap-2 font-mono font-bold text-base">
+                <button type="button" onclick="calcInput('C')" class="p-3 bg-rose-950/60 text-rose-400 rounded-xl">C</button>
+                <button type="button" onclick="calcInput('/')" class="p-3 bg-slate-800 text-blue-400 rounded-xl">÷</button>
+                <button type="button" onclick="calcInput('*')" class="p-3 bg-slate-800 text-blue-400 rounded-xl">×</button>
+                <button type="button" onclick="calcInput('DEL')" class="p-3 bg-slate-800 text-amber-400 rounded-xl">⌫</button>
+                <button type="button" onclick="calcInput('7')" class="p-3 bg-slate-800/80 text-white rounded-xl">7</button>
+                <button type="button" onclick="calcInput('8')" class="p-3 bg-slate-800/80 text-white rounded-xl">8</button>
+                <button type="button" onclick="calcInput('9')" class="p-3 bg-slate-800/80 text-white rounded-xl">9</button>
+                <button type="button" onclick="calcInput('-')" class="p-3 bg-slate-800 text-blue-400 rounded-xl">-</button>
+                <button type="button" onclick="calcInput('4')" class="p-3 bg-slate-800/80 text-white rounded-xl">4</button>
+                <button type="button" onclick="calcInput('5')" class="p-3 bg-slate-800/80 text-white rounded-xl">5</button>
+                <button type="button" onclick="calcInput('6')" class="p-3 bg-slate-800/80 text-white rounded-xl">6</button>
+                <button type="button" onclick="calcInput('+')" class="p-3 bg-slate-800 text-blue-400 rounded-xl">+</button>
+                <button type="button" onclick="calcInput('1')" class="p-3 bg-slate-800/80 text-white rounded-xl">1</button>
+                <button type="button" onclick="calcInput('2')" class="p-3 bg-slate-800/80 text-white rounded-xl">2</button>
+                <button type="button" onclick="calcInput('3')" class="p-3 bg-slate-800/80 text-white rounded-xl">3</button>
+                <button type="button" onclick="calcInput('=')" class="row-span-2 p-3 bg-blue-600 text-white rounded-xl flex items-center justify-center text-xl">=</button>
+                <button type="button" onclick="calcInput('0')" class="col-span-2 p-3 bg-slate-800/80 text-white rounded-xl">0</button>
+                <button type="button" onclick="calcInput('.')" class="p-3 bg-slate-800/80 text-white rounded-xl">.</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         3. APLIKASI UTAMA (JAGAL COMMAND // OPS-KAMPAR)
+    ========================================================== -->
+    <div id="main-app" class="hidden flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-12">
+
+        <!-- TOP TACTICAL HEADER -->
+        <header class="sticky top-0 z-30 bg-[#050608]/95 backdrop-blur-md border-b border-amber-500/30 py-3 mb-4 shadow-xl shadow-black/80">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-3">
+                    <!-- Header Logo 46x46px langsung bisa diklik ganti foto -->
+                    <div onclick="triggerLogoUpload()" title="Ketuk logo untuk ganti foto asli (.JPG)" id="header-logo-container" class="w-[46px] h-[46px] shrink-0 emblem-glow cursor-pointer hover:scale-105 transition"></div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-base sm:text-lg font-tactical font-bold tracking-wider text-amber-400">JAGAL COMMAND // OPS-KAMPAR</h1>
+                            <span id="mode-badge" class="px-2 py-0.5 rounded text-[10px] font-tactical font-bold bg-red-600/20 text-red-400 border border-red-500/50">KRING-33 • POLSEK KAMPAR</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Kampar • Kampar Utara • Rumbio Jaya (33 Desa/Kelurahan)</p>
+                    </div>
+                </div>
+
+                <!-- Quick Action Buttons -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="shareTeamGPS()" class="px-2.5 py-1.5 bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white border border-amber-400/40 rounded-lg text-[11px] font-tactical font-bold flex items-center gap-1 shadow">
+                        <span>📍 SHARE GPS TIM</span>
+                    </button>
+                    <button type="button" onclick="generateCommanderReport()" class="px-2.5 py-1.5 bg-[#121620] hover:bg-slate-800 text-amber-300 border border-amber-500/30 rounded-lg text-[11px] font-bold">
+                        📋 Lap. Pimpinan
+                    </button>
+                    <button type="button" onclick="openBackupModal()" class="px-2.5 py-1.5 bg-[#121620] hover:bg-slate-800 text-slate-200 border border-slate-700 rounded-lg text-[11px] font-bold">
+                        💾 Backup
+                    </button>
+                    <button type="button" onclick="activateStealth()" class="px-2.5 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 rounded-lg text-[11px] font-bold">
+                        🕵️ SAMARKAN
+                    </button>
+                    <button type="button" onclick="lockScreen()" class="px-2.5 py-1.5 bg-red-950/70 hover:bg-red-900 text-red-300 border border-red-500/40 rounded-lg text-[11px] font-bold">
+                        🔒 Kunci
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPI RINGKAS HUD -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-3">
+                <div class="hud-panel rounded-lg px-3 py-2 border-l-2 border-l-amber-400">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Total Jaring Cepu</div>
+                    <div class="flex items-baseline justify-between mt-0.5">
+                        <span id="kpi-cepu" class="text-lg font-extrabold font-mono text-amber-400">0</span>
+                        <span class="text-[10px] text-slate-500">Target: 99</span>
+                    </div>
+                </div>
+                <div class="hud-panel rounded-lg px-3 py-2 border-l-2 border-l-emerald-500">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Desa Siap (≥3 Cepu)</div>
+                    <div class="flex items-baseline justify-between mt-0.5">
+                        <span id="kpi-desa-siap" class="text-lg font-extrabold font-mono text-emerald-400">0/33</span>
+                        <span id="kpi-blindspot" class="text-[10px] text-red-400 font-bold">0 Merah</span>
+                    </div>
+                </div>
+                <div class="hud-panel rounded-lg px-3 py-2 border-l-2 border-l-red-600">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">TO Narkoba Aktif</div>
+                    <div class="flex items-baseline justify-between mt-0.5">
+                        <span id="kpi-to-narkoba" class="text-lg font-extrabold font-mono text-red-500">0</span>
+                        <span class="text-[10px] text-slate-500">Target Ops</span>
+                    </div>
+                </div>
+                <div class="hud-panel rounded-lg px-3 py-2 border-l-2 border-l-orange-500">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">TO C3 Aktif</div>
+                    <div class="flex items-baseline justify-between mt-0.5">
+                        <span id="kpi-to-c3" class="text-lg font-extrabold font-mono text-orange-400">0</span>
+                        <span class="text-[10px] text-slate-500">Target Ops</span>
+                    </div>
+                </div>
+                <div class="col-span-2 sm:col-span-1 hud-panel rounded-lg px-3 py-2 border-l-2 border-l-purple-500">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Gadai & Penadah</div>
+                    <div class="flex items-baseline justify-between mt-0.5">
+                        <span id="kpi-gadai" class="text-lg font-extrabold font-mono text-purple-400">0</span>
+                        <span class="text-[10px] text-slate-500">Titik Pantau</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NAVIGATION TABS -->
+            <nav class="flex gap-1.5 overflow-x-auto pt-3 pb-1">
+                <button type="button" onclick="switchTab('peta')" id="tab-btn-peta" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-tactical font-bold bg-gradient-to-r from-red-700 to-red-600 text-white border border-amber-400/50 whitespace-nowrap">🗺️ PETA KRING & SEKAT</button>
+                <button type="button" onclick="switchTab('desa')" id="tab-btn-desa" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-tactical font-bold bg-[#11141c] text-slate-300 border border-amber-500/20 whitespace-nowrap">🏘️ 33 DESA (TARGET ≥3)</button>
+                <button type="button" onclick="switchTab('cepu')" id="tab-btn-cepu" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-tactical font-bold bg-[#11141c] text-slate-300 border border-amber-500/20 whitespace-nowrap">🕵️ JARING CEPU</button>
+                <button type="button" onclick="switchTab('to')" id="tab-btn-to" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-tactical font-bold bg-[#11141c] text-slate-300 border border-amber-500/20 whitespace-nowrap">🎯 TARGET OPERASI (TO)</button>
+                <button type="button" onclick="switchTab('gadai')" id="tab-btn-gadai" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-tactical font-bold bg-[#11141c] text-slate-300 border border-amber-500/20 whitespace-nowrap">🏪 GADAI & PENADAH</button>
+                <button type="button" onclick="switchTab('intel')" id="tab-btn-intel" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-tactical font-bold bg-[#11141c] text-slate-300 border border-amber-500/20 whitespace-nowrap">🕸️ JEJARING, PASAL & SAKSI</button>
+            </nav>
+        </header>
+
+        <!-- =========================================================
+             TAB 1: PETA KRING RESERSE & SIMULASI JARING PENYEKATAN
+        ========================================================== -->
+        <section id="tab-peta" class="tab-panel space-y-4">
+            <div class="hud-panel rounded-xl p-3.5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-tactical font-bold text-amber-400">PETA KRING RESERSE & WILAYAH HUKUM (33 DESA)</h2>
+                        <p class="text-[11px] text-slate-400">Ketuk nama desa untuk detail Cepu, TO, Gadai, atau aktifkan penyekatan jembatan.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="map-engine-select" onchange="switchMapEngine(this.value)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white">
+                            <option value="vector">Peta Vektor Presisi (100% Offline)</option>
+                            <option value="leaflet-street">Peta Jalan Online (OpenStreetMap)</option>
+                            <option value="leaflet-sat">Citra Satelit Online (Esri)</option>
+                        </select>
+                        <button type="button" onclick="resetMapView()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-200">Reset Peta</button>
+                    </div>
+                </div>
+
+                <!-- Pencarian Desa & Simulasi Penyekatan -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 pt-2 border-t border-slate-800">
+                    <div class="lg:col-span-4 flex gap-1.5">
+                        <input type="text" id="map-search-input" oninput="filterMapVillage(this.value)" placeholder="Cari desa (mis: Air Tiris, Sungai Putih, Teratak)..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div class="lg:col-span-8 flex flex-wrap items-center gap-2 bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5">
+                        <span class="text-[11px] font-bold text-amber-400">🚨 Simulasi Sekat Jalur:</span>
+                        <select id="lockdown-desa-select" onchange="activateLockdown(this.value)" class="flex-1 min-w-[160px] bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-white">
+                            <option value="">-- Pilih Desa Target --</option>
+                        </select>
+                        <button type="button" id="btn-copy-lockdown" onclick="copyLockdownOrder()" class="hidden px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[11px] font-bold">Salin Perintah Sekat</button>
+                        <button type="button" id="btn-clear-lockdown" onclick="activateLockdown('')" class="hidden px-2.5 py-1 bg-slate-800 text-slate-300 rounded-lg text-[11px] font-bold">Tutup</button>
+                    </div>
+                </div>
+
+                <!-- Panel Hasil Simulasi Penyekatan -->
+                <div id="lockdown-panel" class="hidden bg-rose-950/40 border border-rose-500/40 rounded-xl p-3 text-xs space-y-1.5"></div>
+
+                <!-- WADAH PETA VEKTOR OFFLINE -->
+                <div id="vector-map-wrapper" class="relative w-full h-[470px] sm:h-[540px] bg-[#070d19] border border-slate-800 rounded-2xl overflow-hidden">
+                    <svg id="svg-tactical-map" viewBox="0 0 1000 650" class="w-full h-full select-none"></svg>
+                    <div class="absolute bottom-3 right-3 flex flex-col gap-1.5">
+                        <button type="button" onclick="zoomVectorMap(1.25)" class="w-9 h-9 bg-slate-900/90 hover:bg-slate-800 border border-slate-700 rounded-xl text-white font-bold text-base shadow">+</button>
+                        <button type="button" onclick="zoomVectorMap(0.8)" class="w-9 h-9 bg-slate-900/90 hover:bg-slate-800 border border-slate-700 rounded-xl text-white font-bold text-base shadow">−</button>
+                    </div>
+                    <div class="absolute bottom-3 left-3 bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-2 text-[10px] space-y-1 pointer-events-none">
+                        <div class="font-bold text-amber-400">LEGENDA KRING RESERSE</div>
+                        <div class="flex flex-wrap gap-x-3 gap-y-1">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> 0 Cepu</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> 1-2 Cepu</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> ≥3 Cepu</span>
+                            <span class="flex items-center gap-1">🎯 TO Aktif</span>
+                            <span class="flex items-center gap-1">🏪 Gadai/Penadah</span>
+                            <span class="flex items-center gap-1">🌉 Jembatan Sekat</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- WADAH PETA LEAFLET ONLINE -->
+                <div id="leaflet-map-wrapper" class="hidden w-full h-[470px] sm:h-[540px] border border-slate-800 rounded-2xl overflow-hidden">
+                    <div id="leaflet-map" class="w-full h-full"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             TAB 2: SEBARAN 33 DESA (TARGET MINIMAL 3 CEPU / DESA)
+        ========================================================== -->
+        <section id="tab-desa" class="tab-panel hidden space-y-4">
+            <div class="hud-panel rounded-xl p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-tactical font-bold text-amber-400">KONTROL JARING CEPU PER DESA (33 DESA)</h2>
+                        <p class="text-xs text-slate-400">Standar: Minimal <strong class="text-emerald-400">3 Cepu Aktif</strong> di setiap desa.</p>
+                    </div>
+                    <div class="w-full sm:w-64">
+                        <div class="flex justify-between text-[11px] font-bold mb-1">
+                            <span class="text-slate-300">Kesiapan Jaring (99 Target)</span>
+                            <span id="desa-progress-text" class="text-amber-400 font-mono">0%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="desa-progress-bar" class="h-full bg-gradient-to-r from-red-600 via-amber-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
+                    <select id="filter-desa-kec" onchange="renderDesaGrid()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        <option value="ALL">Semua Kecamatan (33 Desa)</option>
+                        <option value="Kampar">Kec. Kampar (18 Desa)</option>
+                        <option value="Kampar Utara">Kec. Kampar Utara (8 Desa)</option>
+                        <option value="Rumbio Jaya">Kec. Rumbio Jaya (7 Desa)</option>
+                    </select>
+                    <select id="filter-desa-status" onchange="renderDesaGrid()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        <option value="ALL">Semua Status Kesiapan</option>
+                        <option value="RED">🔴 Blind Spot (0 Cepu)</option>
+                        <option value="YELLOW">🟡 Perlu Tambahan (1–2 Cepu)</option>
+                        <option value="GREEN">🟢 Siap Operasi (≥3 Cepu)</option>
+                    </select>
+                    <input type="text" id="filter-desa-search" oninput="renderDesaGrid()" placeholder="Cari nama desa..." class="flex-1 min-w-[160px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+
+                <div id="desa-grid-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             TAB 3: MANAJEMEN JARING CEPU
+        ========================================================== -->
+        <section id="tab-cepu" class="tab-panel hidden space-y-4">
+            <div class="hud-panel rounded-xl p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-tactical font-bold text-amber-400">DATABASE JARING CEPU LAPANGAN</h2>
+                        <p class="text-xs text-slate-400">Nama sandi & nomor HP tersamarkan.</p>
+                    </div>
+                    <button type="button" onclick="openCepuModal()" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-extrabold shadow">+ Rekrut / Tambah Cepu</button>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <select id="filter-cepu-kec" onchange="renderCepuList()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        <option value="ALL">Semua Kecamatan</option>
+                        <option value="Kampar">Kec. Kampar</option>
+                        <option value="Kampar Utara">Kec. Kampar Utara</option>
+                        <option value="Rumbio Jaya">Kec. Rumbio Jaya</option>
+                    </select>
+                    <select id="filter-cepu-spesialis" onchange="renderCepuList()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        <option value="ALL">Semua Bidang</option>
+                        <option value="Narkoba">Narkoba</option>
+                        <option value="C3 (Curat/Curas/Curanmor)">C3 (Curat/Curas/Curanmor)</option>
+                        <option value="Penadah & Gadai">Penadah & Gadai</option>
+                        <option value="Umum">Umum</option>
+                    </select>
+                    <input type="text" id="filter-cepu-search" oninput="renderCepuList()" placeholder="Cari sandi, desa, atau catatan..." class="flex-1 min-w-[160px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+
+                <div id="cepu-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             TAB 4: TARGET OPERASI (TO)
+        ========================================================== -->
+        <section id="tab-to" class="tab-panel hidden space-y-4">
+            <div class="hud-panel rounded-xl p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-tactical font-bold text-amber-400">TARGET OPERASI (TO)</h2>
+                        <p class="text-xs text-slate-400">Profil target, plat nomor BM, ciri fisik, checklist giat, dan penyekatan jalur.</p>
+                    </div>
+                    <button type="button" onclick="openToModal()" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold shadow">+ Plot Target Operasi (TO)</button>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <select id="filter-to-jenis" onchange="renderToList()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        <option value="ALL">Semua Kategori</option>
+                        <option value="Narkoba">Narkoba</option>
+                        <option value="Curanmor">Curanmor</option>
+                        <option value="Curat">Curat</option>
+                        <option value="Curas">Curas</option>
+                    </select>
+                    <select id="filter-to-status" onchange="renderToList()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        <option value="ALL">Semua Status</option>
+                        <option value="Lidik">🔍 Lidik</option>
+                        <option value="A1 Siap Tangkap">🚨 A1 Siap Tangkap</option>
+                        <option value="Tertangkap">✅ Tertangkap</option>
+                    </select>
+                </div>
+
+                <div id="to-list-container" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             TAB 5: TEMPAT GADAI, PENADAH & BENGKEL GELAP
+        ========================================================== -->
+        <section id="tab-gadai" class="tab-panel hidden space-y-4">
+            <div class="hud-panel rounded-xl p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-tactical font-bold text-amber-400">RADAR TEMPAT GADAI, PENADAH & BENGKEL GELAP</h2>
+                        <p class="text-xs text-slate-400">Konter gadai kilat, gadai tanpa surat, bengkel pretelan, dan lapak sawit/rongsokan/transito.</p>
+                    </div>
+                    <button type="button" onclick="openGadaiModal()" class="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-bold shadow">+ Tambah Titik Gadai/Penadah</button>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <select id="filter-gadai-kategori" onchange="renderGadaiList()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        <option value="ALL">Semua Kategori Tempat</option>
+                        <option value="Konter Gadai Kilat (HP/Elektronik)">Konter Gadai Kilat (HP/Elektronik)</option>
+                        <option value="Gadai Motor / Mobil Tanpa BPKB">Gadai Motor / Mobil Tanpa BPKB</option>
+                        <option value="Bengkel Gelap / Pretelan Ranmor">Bengkel Gelap / Pretelan Ranmor</option>
+                        <option value="Lapak Rongsokan / Sawit / Transito">Lapak Rongsokan / Sawit / Transito</option>
+                    </select>
+                    <input type="text" id="filter-gadai-search" oninput="renderGadaiList()" placeholder="Cari nama tempat, pengelola, desa..." class="flex-1 min-w-[160px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+
+                <div id="gadai-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             TAB 6: JEJARING, LACAK JEJAK, KALKULATOR PASAL & SAKSI
+        ========================================================== -->
+        <section id="tab-intel" class="tab-panel hidden space-y-4">
+            <div class="hud-panel rounded-xl p-4 space-y-3">
+                <h2 class="text-sm font-tactical font-bold text-amber-400">🔎 PENCARIAN KILAT JEJAK (PLAT BM / NO HP / CIRI FISIK / ALIAS)</h2>
+                <input type="text" id="global-intel-search" oninput="runGlobalIntelSearch(this.value)" placeholder="Ketik potongan plat nomor (mis: BM 4412), ciri fisik, jenis motor, atau nama..." class="w-full bg-slate-950 border border-amber-500/40 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400">
+                <div id="global-intel-results" class="space-y-2 text-xs text-slate-400">Ketik kata kunci di atas untuk melacak di seluruh database TO, Cepu, dan Tempat Gadai secara instan.</div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="hud-panel rounded-xl p-4 space-y-3">
+                    <h2 class="text-sm font-tactical font-bold text-amber-400">⚖️ KALKULATOR PASAL & BERAT BARANG BUKTI NARKOTIKA</h2>
+                    <p class="text-[11px] text-slate-400">Acuan cepat penimbangan awal di TKP (UU No. 35/2009 & SEMA No. 4/2010).</p>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">Jenis Narkotika</label>
+                            <select id="bb-jenis" onchange="calcNarcoticsLaw()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                                <option value="sabu">Sabu (Metamfetamina)</option>
+                                <option value="ganja">Ganja / Tanaman</option>
+                                <option value="ekstasi">Ekstasi (MDMA)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">Berat / Jumlah (Gram / Butir)</label>
+                            <input type="number" step="0.01" id="bb-berat" oninput="calcNarcoticsLaw()" placeholder="Contoh: 0.45 atau 5.2" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono">
+                        </div>
+                    </div>
+                    <div id="bb-result-box" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs space-y-1">
+                        <div class="text-slate-400">Masukkan perkiraan berat/jumlah BB di atas untuk melihat klasifikasi pasal & ambang batas SEMA.</div>
+                    </div>
+                </div>
+
+                <div class="hud-panel rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm font-tactical font-bold text-amber-400">🛡️ DIREKTORI SAKSI NETRAL DESA</h2>
+                            <p class="text-[11px] text-slate-400">Kontak Kadus / Ketua RT / RW untuk saksi penggeledahan.</p>
+                        </div>
+                        <button type="button" onclick="openSaksiModal()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[11px] font-bold">+ Saksi Desa</button>
+                    </div>
+                    <div id="saksi-list-container" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+
+            <div class="hud-panel rounded-xl p-4 space-y-3">
+                <h2 class="text-sm font-tactical font-bold text-amber-400">🕸️ PETA JEJARING KETERKAITAN PER KECAMATAN</h2>
+                <div id="network-graph-container" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- =========================================================
+         MODALS (DETAIL DESA, CEPU, TO, GADAI, SAKSI, BACKUP)
+    ========================================================== -->
+    <div id="modal-village-detail" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="w-full max-w-lg hud-panel rounded-2xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <span id="vd-kec-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">KECAMATAN</span>
+                    <h3 id="vd-title" class="text-lg font-extrabold text-white mt-1">Nama Desa</h3>
+                    <p id="vd-kring" class="text-xs text-slate-400">Sektor Kring</p>
+                </div>
+                <button type="button" onclick="closeModal('modal-village-detail')" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 text-xs font-bold">✕</button>
+            </div>
+            <div id="vd-body" class="space-y-3 text-xs"></div>
+            <div id="vd-actions" class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800"></div>
+        </div>
+    </div>
+
+    <div id="modal-cepu" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+        <form id="form-cepu" onsubmit="saveCepu(event)" class="w-full max-w-md hud-panel rounded-2xl p-5 shadow-2xl space-y-3">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <h3 class="text-sm font-tactical font-bold text-amber-400">TAMBAH JARING CEPU</h3>
+                <button type="button" onclick="closeModal('modal-cepu')" class="text-slate-400 hover:text-white font-bold">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Nama Sandi *</label>
+                    <input type="text" id="cepu-sandi" required placeholder="Mis: Elang-01" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">No. HP / WA</label>
+                    <input type="text" id="cepu-hp" placeholder="0812xxxx" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Kecamatan *</label>
+                    <select id="cepu-kec" onchange="populateDesaDropdown('cepu-kec', 'cepu-desa')" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Desa / Kelurahan *</label>
+                    <select id="cepu-desa" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Bidang Info</label>
+                    <select id="cepu-spesialis" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        <option value="Narkoba">Narkoba</option>
+                        <option value="C3 (Curat/Curas/Curanmor)">C3 (Curat/Curas/Curanmor)</option>
+                        <option value="Penadah & Gadai">Penadah & Gadai</option>
+                        <option value="Umum">Umum</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Validitas Info</label>
+                    <select id="cepu-grade" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        <option value="A1 (Sangat Akurat)">A1 (Sangat Akurat)</option>
+                        <option value="B2 (Cukup Valid)">B2 (Cukup Valid)</option>
+                        <option value="C3 (Baru Direkrut)">C3 (Baru Direkrut)</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-300 mb-1">Catatan Lapangan</label>
+                <textarea id="cepu-catatan" rows="2" placeholder="Posisi & akses info di desa..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-cepu')" class="px-4 py-2 bg-slate-800 rounded-xl text-xs font-bold text-slate-300">Batal</button>
+                <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 rounded-xl text-xs font-extrabold text-slate-950">Simpan Cepu</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="modal-to" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+        <form id="form-to" onsubmit="saveTo(event)" class="w-full max-w-lg hud-panel rounded-2xl p-5 shadow-2xl space-y-3 max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <h3 class="text-sm font-tactical font-bold text-amber-400">PLOT TARGET OPERASI (TO)</h3>
+                <button type="button" onclick="closeModal('modal-to')" class="text-slate-400 hover:text-white font-bold">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Nama / Alias Target *</label>
+                    <input type="text" id="to-nama" required placeholder="Mis: Ujang Kobra" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Kategori *</label>
+                    <select id="to-jenis" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        <option value="Narkoba">Narkoba</option>
+                        <option value="Curanmor">Curanmor</option>
+                        <option value="Curat">Curat</option>
+                        <option value="Curas">Curas</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Kecamatan Basis *</label>
+                    <select id="to-kec" onchange="populateDesaDropdown('to-kec', 'to-desa')" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Desa / Kelurahan *</label>
+                    <select id="to-desa" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Kendaraan & Plat Nomor (BM)</label>
+                    <input type="text" id="to-kendaraan" placeholder="Mis: Beat Hitam BM 4412 ZB" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Status</label>
+                    <select id="to-status" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        <option value="Lidik">🔍 Lidik</option>
+                        <option value="A1 Siap Tangkap">🚨 A1 Siap Tangkap</option>
+                        <option value="Tertangkap">✅ Tertangkap</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-300 mb-1">Modus, Jam Rawan, Ciri Fisik & Jejaring</label>
+                <textarea id="to-modus" rows="2" placeholder="Waktu gerak, ciri tato/luka, koneksi penadah..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></textarea>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+                <div class="text-[11px] font-bold text-amber-400">Checklist Kesiapan Giat:</div>
+                <div class="grid grid-cols-2 gap-1.5 text-xs">
+                    <label class="flex items-center gap-2"><input type="checkbox" id="chk-sprint" class="rounded"> Sprint Gas / Sprint Kap</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" id="chk-jalur" class="rounded"> Mapping Jalur Tikus</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" id="chk-saksi" class="rounded"> Saksi Netral (RT/Kadus)</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" id="chk-bb" class="rounded"> Skenario Amankan BB</label>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-to')" class="px-4 py-2 bg-slate-800 rounded-xl text-xs font-bold text-slate-300">Batal</button>
+                <button type="submit" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 rounded-xl text-xs font-bold text-white">Simpan TO</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="modal-gadai" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+        <form id="form-gadai" onsubmit="saveGadai(event)" class="w-full max-w-md hud-panel rounded-2xl p-5 shadow-2xl space-y-3">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <h3 class="text-sm font-tactical font-bold text-amber-400">TAMBAH TITIK GADAI / PENADAH</h3>
+                <button type="button" onclick="closeModal('modal-gadai')" class="text-slate-400 hover:text-white font-bold">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Nama Tempat / Konter *</label>
+                    <input type="text" id="gadai-nama" required placeholder="Mis: Konter Kilat / Bengkel X" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Pengelola / Pemilik</label>
+                    <input type="text" id="gadai-pemilik" placeholder="Nama / Inisial" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Kecamatan *</label>
+                    <select id="gadai-kec" onchange="populateDesaDropdown('gadai-kec', 'gadai-desa')" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Desa / Kelurahan *</label>
+                    <select id="gadai-desa" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Kategori Tempat</label>
+                    <select id="gadai-kategori" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        <option value="Konter Gadai Kilat (HP/Elektronik)">Konter Gadai Kilat (HP/Elektronik)</option>
+                        <option value="Gadai Motor / Mobil Tanpa BPKB">Gadai Motor / Mobil Tanpa BPKB</option>
+                        <option value="Bengkel Gelap / Pretelan Ranmor">Bengkel Gelap / Pretelan Ranmor</option>
+                        <option value="Lapak Rongsokan / Sawit / Transito">Lapak Rongsokan / Sawit / Transito</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Tingkat Kerawanan</label>
+                    <select id="gadai-status" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        <option value="Pantau Rutin">🟡 Pantau Rutin</option>
+                        <option value="Dicurigai Kuat">🟠 Dicurigai Kuat</option>
+                        <option value="Target Grebek">🔴 Target Grebek</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-300 mb-1">Patokan Lokasi & Catatan</label>
+                <textarea id="gadai-catatan" rows="2" placeholder="Catatan penerimaan barang & jam ramai..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-gadai')" class="px-4 py-2 bg-slate-800 rounded-xl text-xs font-bold text-slate-300">Batal</button>
+                <button type="submit" class="px-4 py-2 bg-purple-600 hover:bg-purple-500 rounded-xl text-xs font-bold text-white">Simpan Titik</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="modal-saksi" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+        <form id="form-saksi" onsubmit="saveSaksi(event)" class="w-full max-w-md hud-panel rounded-2xl p-5 shadow-2xl space-y-3">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <h3 class="text-sm font-tactical font-bold text-amber-400">TAMBAH SAKSI NETRAL DESA</h3>
+                <button type="button" onclick="closeModal('modal-saksi')" class="text-slate-400 hover:text-white font-bold">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Nama Perangkat / RT *</label>
+                    <input type="text" id="saksi-nama" required placeholder="Mis: Pak Hendra" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Jabatan</label>
+                    <input type="text" id="saksi-jabatan" placeholder="Ketua RT 02 / Kadus" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Kecamatan *</label>
+                    <select id="saksi-kec" onchange="populateDesaDropdown('saksi-kec', 'saksi-desa')" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Desa *</label>
+                    <select id="saksi-desa" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-300 mb-1">No. HP / WA *</label>
+                <input type="text" id="saksi-hp" required placeholder="0812xxxxxxxx" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-saksi')" class="px-4 py-2 bg-slate-800 rounded-xl text-xs font-bold text-slate-300">Batal</button>
+                <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-xs font-bold text-white">Simpan Saksi</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="modal-backup" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="w-full max-w-md hud-panel rounded-2xl p-5 shadow-2xl space-y-3">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <h3 class="text-sm font-tactical font-bold text-amber-400">BACKUP, LOGO & RESTORE DATA</h3>
+                <button type="button" onclick="closeModal('modal-backup')" class="text-slate-400 hover:text-white font-bold">✕</button>
+            </div>
+            <p class="text-xs text-slate-400">Simpan cadangan data operasional ke file JSON atau ganti foto logo satuan secara permanen.</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="exportJSON()" class="py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-extrabold">⬇️ Unduh Backup (.JSON)</button>
+                <label class="py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold text-center cursor-pointer">
+                    ⬆️ Restore (.JSON)
+                    <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden">
+                </label>
+            </div>
+            <div class="pt-2 border-t border-slate-800 space-y-2">
+                <div class="text-xs font-bold text-amber-400">🛡️ Logo Emblem Satuan (TIM JAGAL)</div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="triggerLogoUpload()" class="flex-1 py-2 bg-slate-800 hover:bg-slate-700 border border-amber-500/30 text-amber-300 rounded-xl text-xs font-bold text-center">
+                        🖼️ Pilih Foto Logo Asli (.JPG/.PNG)
+                    </button>
+                    <button type="button" onclick="resetCustomLogo()" class="px-3 py-2 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded-xl text-xs font-bold">Default</button>
+                </div>
+            </div>
+            <div class="pt-2 border-t border-slate-800">
+                <button type="button" onclick="resetDemoData()" class="w-full py-2 bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/30 text-rose-300 rounded-xl text-xs font-bold">Reset ke Data Awal Simulasi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast-box" class="fixed bottom-4 right-4 z-50 hidden bg-slate-900 border border-amber-500/50 text-amber-200 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold"></div>
+
+    <!-- =========================================================
+         JAVASCRIPT ENGINE
+    ========================================================== -->
+    <script>
+        (function () {
+            "use strict";
+
+            // 1. MASTER GEODATA 33 DESA/KELURAHAN (KAMPAR, KAMPAR UTARA, RUMBIO JAYA)
+            const VILLAGES = [
+                // KECAMATAN KAMPAR (18 DESA)
+                { desa: "Air Tiris", kec: "Kampar", kring: "Kring I (Poros Air Tiris)", lat: 0.3432, lng: 101.0965, vx: 375, vy: 345 },
+                { desa: "Batu Belah", kec: "Kampar", kring: "Kring I (Poros Air Tiris)", lat: 0.3385, lng: 101.0720, vx: 255, vy: 365 },
+                { desa: "Tanjung Berulak", kec: "Kampar", kring: "Kring I (Poros Air Tiris)", lat: 0.3410, lng: 101.0530, vx: 165, vy: 355 },
+                { desa: "Ranah", kec: "Kampar", kring: "Kring I (Poros Air Tiris)", lat: 0.3350, lng: 101.0860, vx: 320, vy: 395 },
+                { desa: "Bukit Ranah", kec: "Kampar", kring: "Kring I (Poros Air Tiris)", lat: 0.3220, lng: 101.0680, vx: 225, vy: 465 },
+                { desa: "Ranah Singkuang", kec: "Kampar", kring: "Kring I (Poros Air Tiris)", lat: 0.3310, lng: 101.0980, vx: 370, vy: 415 },
+                { desa: "Penyasawan", kec: "Kampar", kring: "Kring I (Poros Air Tiris)", lat: 0.3425, lng: 101.1160, vx: 465, vy: 345 },
+                { desa: "Rumbio", kec: "Kampar", kring: "Kring I (Poros Air Tiris)", lat: 0.3415, lng: 101.1350, vx: 555, vy: 350 },
+                { desa: "Pulau Jambu", kec: "Kampar", kring: "Kring I (Poros Air Tiris)", lat: 0.3390, lng: 101.1520, vx: 635, vy: 365 },
+                { desa: "Padang Mutung", kec: "Kampar", kring: "Kring IV (Selatan Kampar)", lat: 0.3260, lng: 101.1150, vx: 455, vy: 445 },
+                { desa: "Pulau Sarak", kec: "Kampar", kring: "Kring IV (Selatan Kampar)", lat: 0.3330, lng: 101.1260, vx: 510, vy: 405 },
+                { desa: "Tanjung Rambutan", kec: "Kampar", kring: "Kring IV (Selatan Kampar)", lat: 0.3340, lng: 101.1680, vx: 705, vy: 395 },
+                { desa: "Simpang Kubu", kec: "Kampar", kring: "Kring IV (Selatan Kampar)", lat: 0.3280, lng: 101.1820, vx: 775, vy: 430 },
+                { desa: "Limau Manis", kec: "Kampar", kring: "Kring IV (Selatan Kampar)", lat: 0.3190, lng: 101.1520, vx: 635, vy: 485 },
+                { desa: "Naumbai", kec: "Kampar", kring: "Kring IV (Selatan Kampar)", lat: 0.3140, lng: 101.1320, vx: 540, vy: 515 },
+                { desa: "Koto Tibun", kec: "Kampar", kring: "Kring IV (Selatan Kampar)", lat: 0.3080, lng: 101.1120, vx: 440, vy: 545 },
+                { desa: "Sungai Tarap", kec: "Kampar", kring: "Kring IV (Selatan Kampar)", lat: 0.3150, lng: 101.0950, vx: 330, vy: 510 },
+                { desa: "Sungai Putih", kec: "Kampar", kring: "Kring IV (Selatan Kampar)", lat: 0.3040, lng: 101.1480, vx: 615, vy: 575 },
+
+                // KECAMATAN KAMPAR UTARA (8 DESA)
+                { desa: "Muara Jalai", kec: "Kampar Utara", kring: "Kring II (Kampar Utara)", lat: 0.3535, lng: 101.0960, vx: 375, vy: 245 },
+                { desa: "Sawah", kec: "Kampar Utara", kring: "Kring II (Kampar Utara)", lat: 0.3580, lng: 101.0810, vx: 295, vy: 215 },
+                { desa: "Kampung Panjang", kec: "Kampar Utara", kring: "Kring II (Kampar Utara)", lat: 0.3525, lng: 101.1170, vx: 470, vy: 250 },
+                { desa: "Sendayan", kec: "Kampar Utara", kring: "Kring II (Kampar Utara)", lat: 0.3630, lng: 101.1040, vx: 410, vy: 185 },
+                { desa: "Sungai Tonang", kec: "Kampar Utara", kring: "Kring II (Kampar Utara)", lat: 0.3690, lng: 101.0910, vx: 345, vy: 145 },
+                { desa: "Naga Beralih", kec: "Kampar Utara", kring: "Kring II (Kampar Utara)", lat: 0.3730, lng: 101.1150, vx: 460, vy: 120 },
+                { desa: "Kayu Aro", kec: "Kampar Utara", kring: "Kring II (Kampar Utara)", lat: 0.3650, lng: 101.1320, vx: 540, vy: 170 },
+                { desa: "Sungai Jalau", kec: "Kampar Utara", kring: "Kring II (Kampar Utara)", lat: 0.3570, lng: 101.1450, vx: 600, vy: 225 },
+
+                // KECAMATAN RUMBIO JAYA (7 DESA)
+                { desa: "Teratak", kec: "Rumbio Jaya", kring: "Kring III (Rumbio Jaya)", lat: 0.3510, lng: 101.1680, vx: 705, vy: 255 },
+                { desa: "Pulau Payung", kec: "Rumbio Jaya", kring: "Kring III (Rumbio Jaya)", lat: 0.3470, lng: 101.1860, vx: 795, vy: 280 },
+                { desa: "Alam Panjang", kec: "Rumbio Jaya", kring: "Kring III (Rumbio Jaya)", lat: 0.3590, lng: 101.1820, vx: 775, vy: 205 },
+                { desa: "Bukit Kratai", kec: "Rumbio Jaya", kring: "Kring III (Rumbio Jaya)", lat: 0.3680, lng: 101.1740, vx: 735, vy: 150 },
+                { desa: "Simpang Petai", kec: "Rumbio Jaya", kring: "Kring III (Rumbio Jaya)", lat: 0.3660, lng: 101.1980, vx: 855, vy: 165 },
+                { desa: "Tambusai", kec: "Rumbio Jaya", kring: "Kring III (Rumbio Jaya)", lat: 0.3550, lng: 101.2080, vx: 905, vy: 230 },
+                { desa: "Batang Batindih", kec: "Rumbio Jaya", kring: "Kring III (Rumbio Jaya)", lat: 0.3450, lng: 101.2140, vx: 930, vy: 295 }
+            ];
+
+            const BRIDGES = [
+                { name: "Jembatan Air Tiris – Muara Jalai", lat: 0.3485, lng: 101.0965, vx: 375, vy: 295 },
+                { name: "Jembatan Penyasawan – Kampung Panjang", lat: 0.3475, lng: 101.1165, vx: 468, vy: 298 },
+                { name: "Jembatan Rumbio – Teratak", lat: 0.3455, lng: 101.1610, vx: 675, vy: 305 }
+            ];
+
+            const STORAGE_KEY = "jagal_command_ops_kampar_v2";
+
+            // DEFAULT RESERSE TACTICAL BADGE SVG (1:1 SQUARE)
+            const DEFAULT_RESERSE_SVG = `
+                <svg viewBox="0 0 500 500" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <path id="archTop1" d="M 48,112 Q 250,42 452,112" />
+                        <path id="archTop2" d="M 68,144 Q 250,82 432,144" />
+                        <path id="sideLeft" d="M 52,188 C 56,306 106,396 226,464" />
+                        <path id="sideRight" d="M 274,464 C 394,396 444,306 448,188" />
+                        <path id="ribbonArc" d="M 134,352 Q 250,398 366,352" />
+                        <clipPath id="innerShieldClip">
+                            <path d="M 96,146 Q 250,118 404,146 C 400,264 358,346 250,405 C 142,346 100,264 96,146 Z" />
+                        </clipPath>
+                    </defs>
+                    <path d="M 34,54 Q 250,14 466,54 C 464,238 412,374 250,482 C 88,374 36,238 34,54 Z"
+                          fill="#050608" stroke="#eab308" stroke-width="9" stroke-linejoin="round"/>
+                    <text fill="#eab308" font-family="'Impact', 'Arial Black', sans-serif" font-size="62" font-weight="900" letter-spacing="1.5">
+                        <textPath href="#archTop1" startOffset="50%" text-anchor="middle">TIM JAGAL</textPath>
+                    </text>
+                    <text fill="#eab308" font-family="'Arial Black', 'Impact', sans-serif" font-size="30" font-weight="900" letter-spacing="1.2">
+                        <textPath href="#archTop2" startOffset="50%" text-anchor="middle">POLSEK KAMPAR</textPath>
+                    </text>
+                    <text fill="#FFFFFF" font-family="'Arial Black', 'Impact', sans-serif" font-size="25" font-weight="900" letter-spacing="1.4">
+                        <textPath href="#sideLeft" startOffset="48%" text-anchor="middle">UNIT RESERSE</textPath>
+                    </text>
+                    <text fill="#FFFFFF" font-family="'Arial Black', 'Impact', sans-serif" font-size="24" font-weight="900" letter-spacing="1.2">
+                        <textPath href="#sideRight" startOffset="52%" text-anchor="middle">KRIMINAL UMUM</textPath>
+                    </text>
+                    <g clip-path="url(#innerShieldClip)">
+                        <rect x="80" y="100" width="170" height="320" fill="#050608" />
+                        <rect x="250" y="100" width="170" height="320" fill="#dc2626" />
+                    </g>
+                    <path d="M 96,146 Q 250,118 404,146 C 400,264 358,346 250,405 C 142,346 100,264 96,146 Z"
+                          fill="none" stroke="#eab308" stroke-width="6" stroke-linejoin="round"/>
+                    <polygon points="250,141 257,160 278,160 261,172 268,191 250,179 232,191 239,172 222,160 243,160"
+                             fill="#FFFFFF" stroke="#050608" stroke-width="2.5"/>
+                    <polygon points="184,179 190,196 209,196 194,207 200,224 184,213 168,224 174,207 159,196 178,196"
+                             fill="#FFFFFF" stroke="#050608" stroke-width="2.5"/>
+                    <polygon points="316,179 322,196 341,196 326,207 332,224 316,213 300,224 306,207 291,196 310,196"
+                             fill="#FFFFFF" stroke="#050608" stroke-width="2.5"/>
+                    <g transform="translate(250, 286)">
+                        <g fill="#eab308" stroke="#050608" stroke-width="2.2">
+                            <polygon points="-9,-52 0,-68 9,-52"/>
+                            <polygon points="-9,-52 0,-68 9,-52" transform="rotate(45)"/>
+                            <polygon points="-9,-52 0,-68 9,-52" transform="rotate(90)"/>
+                            <polygon points="-9,-52 0,-68 9,-52" transform="rotate(135)"/>
+                            <polygon points="-9,-52 0,-68 9,-52" transform="rotate(180)"/>
+                            <polygon points="-9,-52 0,-68 9,-52" transform="rotate(225)"/>
+                            <polygon points="-9,-52 0,-68 9,-52" transform="rotate(270)"/>
+                            <polygon points="-9,-52 0,-68 9,-52" transform="rotate(315)"/>
+                        </g>
+                        <circle cx="0" cy="0" r="52" fill="none" stroke="#050608" stroke-width="14"/>
+                        <circle cx="0" cy="0" r="52" fill="none" stroke="#eab308" stroke-width="10"/>
+                        <rect x="-18" y="-14" width="36" height="30" fill="#FFFFFF" stroke="#050608" stroke-width="2"/>
+                        <rect x="-7" y="-32" width="14" height="52" fill="#FFFFFF" stroke="#050608" stroke-width="2"/>
+                        <g stroke="#eab308" stroke-width="5">
+                            <line x1="0" y1="-48" x2="0" y2="48"/>
+                            <line x1="-48" y1="0" x2="48" y2="0"/>
+                            <line x1="-34" y1="-34" x2="34" y2="34"/>
+                            <line x1="-34" y1="34" x2="34" y2="-34"/>
+                        </g>
+                        <circle cx="0" cy="0" r="10.5" fill="#eab308" stroke="#050608" stroke-width="2.5"/>
+                        <circle cx="0" cy="0" r="4" fill="#FFFFFF"/>
+                        <g fill="#FFFFFF" stroke="#050608" stroke-width="2.2">
+                            <circle cx="0" cy="-73" r="5.5"/>
+                            <circle cx="52" cy="-52" r="5.5"/>
+                            <circle cx="73" cy="0" r="5.5"/>
+                            <circle cx="52" cy="52" r="5.5"/>
+                            <circle cx="0" cy="73" r="5.5"/>
+                            <circle cx="-52" cy="52" r="5.5"/>
+                            <circle cx="-73" cy="0" r="5.5"/>
+                            <circle cx="-52" cy="-52" r="5.5"/>
+                        </g>
+                    </g>
+                    <path d="M 108,334 L 130,342 L 122,360 L 103,351 L 114,344 Z" fill="#FFFFFF" stroke="#050608" stroke-width="2.2"/>
+                    <path d="M 392,334 L 370,342 L 378,360 L 397,351 L 386,344 Z" fill="#FFFFFF" stroke="#050608" stroke-width="2.2"/>
+                    <path d="M 126,336 Q 250,382 374,336 L 368,359 Q 250,405 132,359 Z"
+                          fill="#FFFFFF" stroke="#050608" stroke-width="2.8" stroke-linejoin="round"/>
+                    <text fill="#050608" font-family="'Arial Black', 'Impact', sans-serif" font-size="12.2" font-weight="900" letter-spacing="0.5">
+                        <textPath href="#ribbonArc" startOffset="50%" text-anchor="middle">SIDIK SAKTI INDERA WASPADA</textPath>
+                    </text>
+                </svg>
+            `;
+
+            const DEFAULT_STATE = {
+                pin: "1122",
+                duressPin: "9999",
+                customLogoDataUrl: "",
+                cepu: [
+                    { id: "c1", sandi: "Elang-01", hp: "081275110921", kec: "Kampar", desa: "Air Tiris", spesialis: "Narkoba", grade: "A1 (Sangat Akurat)", catatan: "Akses pasar Air Tiris & warung kopi simpang jembatan." },
+                    { id: "c2", sandi: "Elang-02", hp: "082284192033", kec: "Kampar", desa: "Air Tiris", spesialis: "Penadah & Gadai", grade: "A1 (Sangat Akurat)", catatan: "Pantau transaksi HP & motor gadai tanpa surat." },
+                    { id: "c3", sandi: "Elang-03", hp: "085265102944", kec: "Kampar", desa: "Air Tiris", spesialis: "C3 (Curat/Curas/Curanmor)", grade: "B2 (Cukup Valid)", catatan: "Jaga malam area pertokoan & parkir masjid." },
+                    { id: "c4", sandi: "Jalai-01", hp: "081371904412", kec: "Kampar Utara", desa: "Muara Jalai", spesialis: "Narkoba", grade: "A1 (Sangat Akurat)", catatan: "Pantau perlintasan jembatan & kebun karet." },
+                    { id: "c5", sandi: "Teratak-01", hp: "082388120045", kec: "Rumbio Jaya", desa: "Teratak", spesialis: "C3 (Curat/Curas/Curanmor)", grade: "A1 (Sangat Akurat)", catatan: "Simpang poros Rumbio Jaya arah jalan kebun sawit." }
+                ],
+                tos: [
+                    { id: "t1", nama: "Ujang Kobra", jenis: "Narkoba", kec: "Kampar Utara", desa: "Muara Jalai", kendaraan: "Honda Beat Hitam BM 4412 ZB", status: "A1 Siap Tangkap", modus: "Gerak malam hari pukul 22.00-01.30 WIB di area kebun karet.", sprint: true, jalur: true, saksi: true, bb: true },
+                    { id: "t2", nama: "Rian Kunci T", jenis: "Curanmor", kec: "Rumbio Jaya", desa: "Teratak", kendaraan: "Yamaha Vixion Merah Tanpa Plat", status: "Lidik", modus: "Pemetik R2 subuh sekitar masjid & pasar, arah Simpang Kubu.", sprint: true, jalur: true, saksi: false, bb: false }
+                ],
+                gadai: [
+                    { id: "g1", nama: "Konter Kilat Mandiri", pemilik: "Inisial DN", kec: "Kampar", desa: "Air Tiris", kategori: "Konter Gadai Kilat (HP/Elektronik)", status: "Dicurigai Kuat", catatan: "Terima gadai HP & laptop tanpa kotak/nota malam hari." },
+                    { id: "g2", nama: "Bengkel Bubut & Las Simpang", pemilik: "Inisial RK", kec: "Kampar", desa: "Simpang Kubu", kategori: "Bengkel Gelap / Pretelan Ranmor", status: "Target Grebek", catatan: "Diduga tempat ubah warna & nomor rangka motor." }
+                ],
+                saksi: [
+                    { id: "s1", nama: "H. Syahrul", jabatan: "Ketua RW 02 Air Tiris", kec: "Kampar", desa: "Air Tiris", hp: "081276543210" },
+                    { id: "s2", nama: "Zulkifli", jabatan: "Kadus Muara Jalai", kec: "Kampar Utara", desa: "Muara Jalai", hp: "081365432109" },
+                    { id: "s3", nama: "M. Ridwan", jabatan: "Ketua RT 04 Teratak", kec: "Rumbio Jaya", desa: "Teratak", hp: "082277889900" }
+                ]
+            };
+
+            const DECOY_STATE = {
+                cepu: [
+                    { id: "d1", sandi: "Mitra Kamtibmas 01", hp: "081200001111", kec: "Kampar", desa: "Air Tiris", spesialis: "Umum", grade: "B2 (Cukup Valid)", catatan: "Koordinasi siskamling pasar." }
+                ],
+                tos: [],
+                gadai: [],
+                saksi: []
+            };
+
+            let state = loadState();
+            let isDecoyMode = false;
+            let currentPin = "";
+            let activeLockdownDesa = "";
+            let vectorScale = 1;
+            let vectorPan = { x: 0, y: 0 };
+            let isDraggingMap = false;
+            let dragStart = { x: 0, y: 0 };
+            let leafletMap = null;
+            let leafletLayerGroup = null;
+            let currentMapEngine = "vector";
+            let revealedPhones = {};
+
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) return Object.assign({}, DEFAULT_STATE, JSON.parse(raw));
+                } catch (e) {}
+                return JSON.parse(JSON.stringify(DEFAULT_STATE));
+            }
+
+            function saveState() {
+                if (isDecoyMode) return;
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {
+                    showToast("Penyimpanan penuh! Gunakan ukuran gambar lebih kecil.");
+                }
+            }
+
+            function getActiveData() {
+                return isDecoyMode ? DECOY_STATE : state;
+            }
+
+            function showToast(msg) {
+                const box = document.getElementById("toast-box");
+                box.textContent = msg;
+                box.classList.remove("hidden");
+                clearTimeout(window._toastTimer);
+                window._toastTimer = setTimeout(function () { box.classList.add("hidden"); }, 3000);
+            }
+
+            // =========================================================
+            // LOGO RENDERER & CANVAS IMAGE COMPRESSION (PERMANENT STORAGE)
+            // =========================================================
+            function renderUnitLogos() {
+                const markup = state.customLogoDataUrl
+                    ? '<img src="' + state.customLogoDataUrl + '" alt="TIM JAGAL POLSEK KAMPAR" class="w-full h-full object-contain rounded-xl">'
+                    : DEFAULT_RESERSE_SVG;
+                const pinBox = document.getElementById("pin-logo-container");
+                const hdrBox = document.getElementById("header-logo-container");
+                if (pinBox) pinBox.innerHTML = markup;
+                if (hdrBox) hdrBox.innerHTML = markup;
+            }
+
+            window.triggerLogoUpload = function () {
+                const input = document.getElementById("global-logo-file-input");
+                if (input) {
+                    input.value = "";
+                    input.click();
+                }
+            };
+
+            document.getElementById("global-logo-file-input").addEventListener("change", function (e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    const img = new Image();
+                    img.onload = function () {
+                        try {
+                            const maxDim = 480;
+                            let w = img.width;
+                            let h = img.height;
+                            if (w > maxDim || h > maxDim) {
+                                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                            }
+                            const canvas = document.createElement("canvas");
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext("2d");
+                            ctx.drawImage(img, 0, 0, w, h);
+                            const compressedDataUrl = canvas.toDataURL("image/png", 0.92);
+                            state.customLogoDataUrl = compressedDataUrl;
+                            saveState();
+                            renderUnitLogos();
+                            renderVectorMap();
+                            showToast("✅ Foto logo asli TIM JAGAL berhasil dipasang permanen!");
+                        } catch (err) {
+                            state.customLogoDataUrl = ev.target.result;
+                            saveState();
+                            renderUnitLogos();
+                            showToast("✅ Logo satuan berhasil dipasang!");
+                        }
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            window.resetCustomLogo = function () {
+                state.customLogoDataUrl = "";
+                saveState();
+                renderUnitLogos();
+                renderVectorMap();
+                showToast("Logo dikembalikan ke emblem default.");
+            };
+
+            // =========================================================
+            // PIN SYSTEM (1122 MASTER / 9999 DURESS / BYPASS)
+            // =========================================================
+            function updatePinUI() {
+                const dots = document.querySelectorAll(".pin-dot");
+                dots.forEach(function (dot, idx) {
+                    if (idx < currentPin.length) {
+                        dot.classList.remove("border-amber-500/50", "bg-transparent");
+                        dot.classList.add("border-amber-400", "bg-red-600", "scale-125");
+                    } else {
+                        dot.classList.add("border-amber-500/50", "bg-transparent");
+                        dot.classList.remove("border-amber-400", "bg-red-600", "scale-125");
+                    }
+                });
+            }
+
+            function handlePinDigit(digit) {
+                if (currentPin.length >= 4) return;
+                document.getElementById("pin-msg").textContent = "";
+                currentPin += String(digit);
+                updatePinUI();
+                if (currentPin.length === 4) setTimeout(checkPin, 120);
+            }
+
+            function checkPin() {
+                const master = state.pin || "1122";
+                const duress = state.duressPin || "9999";
+                if (currentPin === master) {
+                    unlockApp(false);
+                } else if (currentPin === duress) {
+                    unlockApp(true);
+                } else {
+                    const card = document.getElementById("pin-card");
+                    card.classList.remove("animate-shake");
+                    void card.offsetWidth;
+                    card.classList.add("animate-shake");
+                    document.getElementById("pin-msg").textContent = "PIN SALAH! Coba 1122 atau 9999";
+                    currentPin = "";
+                    updatePinUI();
+                }
+            }
+
+            function unlockApp(decoy) {
+                isDecoyMode = !!decoy;
+                currentPin = "";
+                updatePinUI();
+                document.getElementById("pin-screen").classList.add("hidden");
+                document.getElementById("main-app").classList.remove("hidden");
+
+                const badge = document.getElementById("mode-badge");
+                if (isDecoyMode) {
+                    badge.textContent = "PATROLI RUTIN";
+                    badge.className = "px-2 py-0.5 rounded text-[10px] font-tactical font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40";
+                } else {
+                    badge.textContent = "KRING-33 • POLSEK KAMPAR";
+                    badge.className = "px-2 py-0.5 rounded text-[10px] font-tactical font-bold bg-red-600/20 text-red-400 border border-red-500/50";
+                }
+                refreshAll();
+            }
+
+            window.lockScreen = function () {
+                currentPin = "";
+                updatePinUI();
+                document.getElementById("main-app").classList.add("hidden");
+                document.getElementById("pin-screen").classList.remove("hidden");
+            };
+
+            document.querySelectorAll(".pin-btn").forEach(function (btn) {
+                btn.addEventListener("click", function () { handlePinDigit(btn.getAttribute("data-key")); });
+            });
+            document.getElementById("btn-pin-clear").addEventListener("click", function () {
+                currentPin = "";
+                document.getElementById("pin-msg").textContent = "";
+                updatePinUI();
+            });
+            document.getElementById("btn-pin-back").addEventListener("click", function () {
+                currentPin = currentPin.slice(0, -1);
+                updatePinUI();
+            });
+            document.getElementById("btn-bypass-pin").addEventListener("click", function () {
+                unlockApp(false);
+                showToast("Masuk cepat darurat diaktifkan.");
+            });
+            document.getElementById("btn-reset-pin").addEventListener("click", function () {
+                state.pin = "1122";
+                state.duressPin = "9999";
+                saveState();
+                currentPin = "";
+                updatePinUI();
+                document.getElementById("pin-msg").textContent = "PIN direset ke 1122!";
+            });
+            document.addEventListener("keydown", function (e) {
+                if (document.getElementById("pin-screen").classList.contains("hidden")) return;
+                if (/^[0-9]$/.test(e.key)) handlePinDigit(e.key);
+                else if (e.key === "Backspace") { currentPin = currentPin.slice(0, -1); updatePinUI(); }
+                else if (e.key === "Escape") { currentPin = ""; updatePinUI(); }
+            });
+
+            // =========================================================
+            // STEALTH CALCULATOR MODE (TAP v2.4.1 3X TO EXIT)
+            // =========================================================
+            let calcExpr = "";
+            let stealthTapCount = 0;
+
+            window.activateStealth = function () {
+                document.getElementById("main-app").classList.add("hidden");
+                document.getElementById("stealth-screen").classList.remove("hidden");
+            };
+
+            window.calcInput = function (val) {
+                const disp = document.getElementById("calc-display");
+                if (val === "C") { calcExpr = ""; disp.textContent = "0"; }
+                else if (val === "DEL") { calcExpr = calcExpr.slice(0, -1); disp.textContent = calcExpr || "0"; }
+                else if (val === "=") {
+                    try {
+                        if (/^[0-9+\-*/.]+$/.test(calcExpr)) {
+                            calcExpr = String(Function("return " + calcExpr)());
+                            disp.textContent = calcExpr;
+                        }
+                    } catch (e) { disp.textContent = "Error"; calcExpr = ""; }
+                } else { calcExpr += val; disp.textContent = calcExpr; }
+            };
+
+            document.getElementById("stealth-secret-trigger").addEventListener("click", function () {
+                stealthTapCount++;
+                clearTimeout(window._stealthTimer);
+                window._stealthTimer = setTimeout(function () { stealthTapCount = 0; }, 1200);
+                if (stealthTapCount >= 3) {
+                    stealthTapCount = 0;
+                    document.getElementById("stealth-screen").classList.add("hidden");
+                    document.getElementById("main-app").classList.remove("hidden");
+                }
+            });
+
+            // =========================================================
+            // TABS & GLOBAL SYNC
+            // =========================================================
+            window.switchTab = function (tabId) {
+                document.querySelectorAll(".tab-panel").forEach(function (p) { p.classList.add("hidden"); });
+                document.querySelectorAll(".tab-btn").forEach(function (b) {
+                    b.className = "tab-btn px-3.5 py-2 rounded-lg text-xs font-tactical font-bold bg-[#11141c] text-slate-300 border border-amber-500/20 whitespace-nowrap";
+                });
+                document.getElementById("tab-" + tabId).classList.remove("hidden");
+                document.getElementById("tab-btn-" + tabId).className = "tab-btn px-3.5 py-2 rounded-lg text-xs font-tactical font-bold bg-gradient-to-r from-red-700 to-red-600 text-white border border-amber-400/50 whitespace-nowrap";
+
+                if (tabId === "peta") {
+                    renderVectorMap();
+                    if (currentMapEngine !== "vector" && leafletMap) setTimeout(function () { leafletMap.invalidateSize(); }, 150);
+                }
+            };
+
+            function refreshAll() {
+                const data = getActiveData();
+                document.getElementById("kpi-cepu").textContent = data.cepu.length;
+                let siapCount = 0;
+                let blindCount = 0;
+                VILLAGES.forEach(function (v) {
+                    const cnt = data.cepu.filter(function (c) { return c.desa === v.desa; }).length;
+                    if (cnt >= 3) siapCount++;
+                    if (cnt === 0) blindCount++;
+                });
+                document.getElementById("kpi-desa-siap").textContent = siapCount + "/33";
+                document.getElementById("kpi-blindspot").textContent = blindCount + " Merah";
+                document.getElementById("kpi-to-narkoba").textContent = data.tos.filter(function (t) { return t.jenis === "Narkoba" && t.status !== "Tertangkap"; }).length;
+                document.getElementById("kpi-to-c3").textContent = data.tos.filter(function (t) { return t.jenis !== "Narkoba" && t.status !== "Tertangkap"; }).length;
+                document.getElementById("kpi-gadai").textContent = data.gadai.length;
+
+                const pct = Math.min(100, Math.round((data.cepu.length / 99) * 100));
+                document.getElementById("desa-progress-text").textContent = data.cepu.length + "/99 (" + pct + "%)";
+                document.getElementById("desa-progress-bar").style.width = pct + "%";
+
+                populateLockdownDropdown();
+                renderVectorMap();
+                if (leafletMap) renderLeafletMarkers();
+                renderDesaGrid();
+                renderCepuList();
+                renderToList();
+                renderGadaiList();
+                renderSaksiList();
+                renderNetworkGraph();
+            }
+
+            // =========================================================
+            // VECTOR MAP & LEAFLET MAP
+            // =========================================================
+            function populateLockdownDropdown() {
+                const sel = document.getElementById("lockdown-desa-select");
+                const prev = sel.value;
+                sel.innerHTML = '<option value="">-- Pilih Desa Target --</option>';
+                VILLAGES.forEach(function (v) {
+                    const opt = document.createElement("option");
+                    opt.value = v.desa;
+                    opt.textContent = v.desa + " (Kec. " + v.kec + ")";
+                    sel.appendChild(opt);
+                });
+                sel.value = prev;
+            }
+
+            window.switchMapEngine = function (engine) {
+                currentMapEngine = engine;
+                const vecWrap = document.getElementById("vector-map-wrapper");
+                const leafWrap = document.getElementById("leaflet-map-wrapper");
+                if (engine === "vector") {
+                    vecWrap.classList.remove("hidden");
+                    leafWrap.classList.add("hidden");
+                    renderVectorMap();
+                } else {
+                    if (typeof L === "undefined") {
+                        showToast("Peta online butuh koneksi internet. Menggunakan Peta Vektor Offline.");
+                        document.getElementById("map-engine-select").value = "vector";
+                        return;
+                    }
+                    vecWrap.classList.add("hidden");
+                    leafWrap.classList.remove("hidden");
+                    initLeafletMap(engine);
+                }
+            };
+
+            window.resetMapView = function () {
+                vectorScale = 1;
+                vectorPan = { x: 0, y: 0 };
+                renderVectorMap();
+                if (leafletMap) leafletMap.setView([0.3435, 101.1320], 12);
+            };
+
+            window.zoomVectorMap = function (factor) {
+                vectorScale = Math.max(0.75, Math.min(3.2, vectorScale * factor));
+                renderVectorMap();
+            };
+
+            const svgEl = document.getElementById("svg-tactical-map");
+            svgEl.addEventListener("wheel", function (e) {
+                e.preventDefault();
+                zoomVectorMap(e.deltaY < 0 ? 1.15 : 0.87);
+            }, { passive: false });
+
+            svgEl.addEventListener("pointerdown", function (e) {
+                if (e.target.closest(".village-node")) return;
+                isDraggingMap = true;
+                dragStart = { x: e.clientX - vectorPan.x, y: e.clientY - vectorPan.y };
+            });
+            window.addEventListener("pointermove", function (e) {
+                if (!isDraggingMap) return;
+                vectorPan.x = e.clientX - dragStart.x;
+                vectorPan.y = e.clientY - dragStart.y;
+                const g = document.getElementById("vector-viewport");
+                if (g) g.setAttribute("transform", "translate(" + vectorPan.x + "," + vectorPan.y + ") scale(" + vectorScale + ")");
+            });
+            window.addEventListener("pointerup", function () { isDraggingMap = false; });
+
+            window.filterMapVillage = function (query) { renderVectorMap(query.trim().toLowerCase()); };
+
+            function renderVectorMap(searchQuery) {
+                const data = getActiveData();
+                const q = (searchQuery !== undefined ? searchQuery : document.getElementById("map-search-input").value).trim().toLowerCase();
+
+                let html = '<defs><pattern id="tactical-grid" width="50" height="50" patternUnits="userSpaceOnUse">' +
+                    '<path d="M 50 0 L 0 0 0 50" fill="none" stroke="#131c31" stroke-width="1"/>' +
+                    '</pattern></defs>';
+
+                html += '<rect width="1000" height="650" fill="#070d19"/>';
+                html += '<rect width="1000" height="650" fill="url(#tactical-grid)"/>';
+
+                // Watermark Logo di Tengah Peta (Menggunakan Foto Asli jika sudah diunggah)
+                if (state.customLogoDataUrl) {
+                    html += '<image href="' + state.customLogoDataUrl + '" x="370" y="195" width="260" height="260" opacity="0.10" pointer-events="none" />';
+                } else {
+                    html += '<g transform="translate(335, 160) scale(0.66)" opacity="0.06" pointer-events="none">' +
+                        '<path d="M 34,54 Q 250,14 466,54 C 464,238 412,374 250,482 C 88,374 36,238 34,54 Z" fill="none" stroke="#eab308" stroke-width="10"/>' +
+                        '<text x="250" y="112" text-anchor="middle" fill="#eab308" font-size="48" font-weight="900">TIM JAGAL</text>' +
+                        '<text x="250" y="148" text-anchor="middle" fill="#eab308" font-size="26" font-weight="900">POLSEK KAMPAR</text>' +
+                        '</g>';
+                }
+
+                html += '<g id="vector-viewport" transform="translate(' + vectorPan.x + ',' + vectorPan.y + ') scale(' + vectorScale + ')">';
+
+                // Poligon 3 Kecamatan
+                html += '<polygon points="120,330 660,320 820,410 660,610 200,580" fill="#3b82f6" fill-opacity="0.06" stroke="#3b82f6" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="6,4"/>';
+                html += '<text x="230" y="545" fill="#60a5fa" font-size="12" font-weight="800" opacity="0.65">KEC. KAMPAR (18 DESA)</text>';
+
+                html += '<polygon points="240,100 630,100 640,285 250,285" fill="#8b5cf6" fill-opacity="0.07" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="6,4"/>';
+                html += '<text x="275" y="125" fill="#a78bfa" font-size="12" font-weight="800" opacity="0.65">KEC. KAMPAR UTARA (8 DESA)</text>';
+
+                html += '<polygon points="665,120 965,120 970,330 665,320" fill="#f59e0b" fill-opacity="0.07" stroke="#f59e0b" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="6,4"/>';
+                html += '<text x="720" y="138" fill="#fbbf24" font-size="12" font-weight="800" opacity="0.65">KEC. RUMBIO JAYA (7 DESA)</text>';
+
+                // Sungai Kampar
+                html += '<path d="M 40,315 Q 260,295 470,305 T 980,318" fill="none" stroke="#0284c7" stroke-width="14" stroke-opacity="0.35" stroke-linecap="round"/>';
+                html += '<path d="M 40,315 Q 260,295 470,305 T 980,318" fill="none" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.7" stroke-dasharray="10,6"/>';
+                html += '<text x="80" y="303" fill="#38bdf8" font-size="10" font-weight="700" opacity="0.85">≈ SUNGAI KAMPAR ≈</text>';
+
+                // Jalan Lintas Pekanbaru - Bangkinang
+                html += '<path d="M 40,368 L 255,365 L 375,345 L 465,345 L 555,350 L 635,365 L 705,395 L 775,430 L 960,465" fill="none" stroke="#f97316" stroke-width="3" stroke-opacity="0.65"/>';
+                html += '<text x="795" y="452" fill="#fb923c" font-size="9" font-weight="700">JL. LINTAS PKU – BANGKINANG</text>';
+
+                // Poros Kampar Utara - Rumbio Jaya
+                html += '<path d="M 295,215 L 375,245 L 470,250 L 600,225 L 705,255 L 795,280 L 930,295" fill="none" stroke="#94a3b8" stroke-width="2" stroke-opacity="0.45"/>';
+
+                // 3 Jembatan Penyekatan
+                BRIDGES.forEach(function (b) {
+                    html += '<g transform="translate(' + b.vx + ',' + b.vy + ')">' +
+                        '<rect x="-14" y="-8" width="28" height="16" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>' +
+                        '<text x="0" y="3" text-anchor="middle" font-size="10">🌉</text>' +
+                        '</g>';
+                });
+
+                // Simulasi Jaring Penyekatan
+                if (activeLockdownDesa) {
+                    const targetV = VILLAGES.find(function (v) { return v.desa === activeLockdownDesa; });
+                    if (targetV) {
+                        html += '<circle cx="' + targetV.vx + '" cy="' + targetV.vy + '" r="85" fill="#ef4444" fill-opacity="0.12" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,5"/>';
+                        BRIDGES.forEach(function (b) {
+                            html += '<line x1="' + targetV.vx + '" y1="' + targetV.vy + '" x2="' + b.vx + '" y2="' + b.vy + '" stroke="#f43f5e" stroke-width="2.2" stroke-dasharray="6,4"/>';
+                            html += '<circle cx="' + b.vx + '" cy="' + b.vy + '" r="16" fill="none" stroke="#f43f5e" stroke-width="2.5"/>';
+                        });
+                    }
+                }
+
+                // 33 Desa & Label Permanen
+                VILLAGES.forEach(function (v) {
+                    const cepuCount = data.cepu.filter(function (c) { return c.desa === v.desa; }).length;
+                    const activeTOs = data.tos.filter(function (t) { return t.desa === v.desa && t.status !== "Tertangkap"; }).length;
+                    const gadaiCount = data.gadai.filter(function (g) { return g.desa === v.desa; }).length;
+
+                    let color = "#f43f5e";
+                    if (cepuCount >= 3) color = "#10b981";
+                    else if (cepuCount >= 1) color = "#f59e0b";
+
+                    const isDimmed = q && !v.desa.toLowerCase().includes(q) && !v.kec.toLowerCase().includes(q);
+                    const opacity = isDimmed ? "0.22" : "1";
+                    const isTarget = activeLockdownDesa === v.desa;
+
+                    html += '<g class="village-node cursor-pointer" opacity="' + opacity + '" data-desa="' + v.desa + '" transform="translate(' + v.vx + ',' + v.vy + ')">';
+                    if (isTarget || activeTOs > 0) {
+                        html += '<circle r="14" fill="' + (isTarget ? "#ef4444" : "#a855f7") + '" fill-opacity="0.25"/>';
+                    }
+                    html += '<circle r="6.5" fill="' + color + '" stroke="#090d16" stroke-width="2"/>';
+
+                    const labelText = v.desa + " [" + cepuCount + "/3]" + (activeTOs > 0 ? " 🎯" : "") + (gadaiCount > 0 ? " 🏪" : "");
+                    const boxWidth = Math.max(76, labelText.length * 5.6);
+                    html += '<rect x="' + (-boxWidth / 2) + '" y="9" width="' + boxWidth + '" height="16" rx="4" fill="#0f172a" fill-opacity="0.92" stroke="' + (isTarget ? "#f43f5e" : "#eab308") + '" stroke-opacity="0.55" stroke-width="1"/>';
+                    html += '<text x="0" y="20" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="700">' + labelText + '</text>';
+                    html += '</g>';
+                });
+
+                html += '</g>';
+                svgEl.innerHTML = html;
+
+                svgEl.querySelectorAll(".village-node").forEach(function (node) {
+                    node.addEventListener("click", function () { openVillageDetail(node.getAttribute("data-desa")); });
+                });
+            }
+
+            function initLeafletMap(engine) {
+                if (!leafletMap) {
+                    leafletMap = L.map("leaflet-map").setView([0.3435, 101.1320], 12);
+                    leafletLayerGroup = L.layerGroup().addTo(leafletMap);
+                }
+                leafletMap.eachLayer(function (layer) {
+                    if (layer instanceof L.TileLayer) leafletMap.removeLayer(layer);
+                });
+                const tileUrl = engine === "leaflet-sat"
+                    ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+                    : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+                L.tileLayer(tileUrl, { maxZoom: 18 }).addTo(leafletMap);
+                renderLeafletMarkers();
+                setTimeout(function () { leafletMap.invalidateSize(); }, 150);
+            }
+
+            function renderLeafletMarkers() {
+                if (!leafletMap || !leafletLayerGroup) return;
+                leafletLayerGroup.clearLayers();
+                const data = getActiveData();
+
+                VILLAGES.forEach(function (v) {
+                    const cepuCount = data.cepu.filter(function (c) { return c.desa === v.desa; }).length;
+                    const activeTOs = data.tos.filter(function (t) { return t.desa === v.desa && t.status !== "Tertangkap"; }).length;
+                    let color = cepuCount >= 3 ? "#10b981" : (cepuCount >= 1 ? "#f59e0b" : "#f43f5e");
+
+                    const marker = L.circleMarker([v.lat, v.lng], {
+                        radius: 8, fillColor: color, color: "#0f172a", weight: 2, fillOpacity: 0.95
+                    });
+                    marker.bindTooltip(v.desa + " [" + cepuCount + "/3]" + (activeTOs > 0 ? " 🎯" : ""), {
+                        permanent: true, direction: "bottom", className: "village-tooltip", offset: [0, 6]
+                    });
+                    marker.on("click", function () { openVillageDetail(v.desa); });
+                    marker.addTo(leafletLayerGroup);
+                });
+
+                BRIDGES.forEach(function (b) {
+                    L.circleMarker([b.lat, b.lng], {
+                        radius: 7, fillColor: "#38bdf8", color: "#fff", weight: 1.5, fillOpacity: 0.9
+                    }).bindTooltip("🌉 " + b.name).addTo(leafletLayerGroup);
+                });
+            }
+
+            // =========================================================
+            // BRIDGE LOCKDOWN SIMULATOR
+            // =========================================================
+            function calcDistanceKm(lat1, lon1, lat2, lon2) {
+                const R = 6371;
+                const dLat = (lat2 - lat1) * Math.PI / 180;
+                const dLon = (lon2 - lon1) * Math.PI / 180;
+                const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            }
+
+            window.activateLockdown = function (desaName) {
+                activeLockdownDesa = desaName;
+                document.getElementById("lockdown-desa-select").value = desaName;
+                const panel = document.getElementById("lockdown-panel");
+                const btnCopy = document.getElementById("btn-copy-lockdown");
+                const btnClear = document.getElementById("btn-clear-lockdown");
+
+                if (!desaName) {
+                    panel.classList.add("hidden");
+                    btnCopy.classList.add("hidden");
+                    btnClear.classList.add("hidden");
+                    renderVectorMap();
+                    return;
+                }
+
+                const v = VILLAGES.find(function (item) { return item.desa === desaName; });
+                if (!v) return;
+
+                const bridgeInfo = BRIDGES.map(function (b) {
+                    const dist = calcDistanceKm(v.lat, v.lng, b.lat, b.lng);
+                    const etaMin = Math.max(2, Math.round((dist / 45) * 60));
+                    return { name: b.name, dist: dist.toFixed(1), eta: etaMin };
+                }).sort(function (a, b) { return parseFloat(a.dist) - parseFloat(b.dist); });
+
+                let html = '<div class="font-extrabold text-rose-300">🚨 SKENARIO PENYEKATAN AKTIF: ' + v.desa.toUpperCase() + ' (KEC. ' + v.kec.toUpperCase() + ')</div>';
+                html += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">';
+                bridgeInfo.forEach(function (bi, i) {
+                    html += '<div class="bg-slate-950/90 border border-rose-500/30 rounded-lg p-2">' +
+                        '<div class="font-bold text-white">Pos Sekat ' + (i + 1) + ': ' + bi.name + '</div>' +
+                        '<div class="text-[11px] text-amber-300 font-mono">Jarak: ' + bi.dist + ' km • Estimasi: ±' + bi.eta + ' Menit</div>' +
+                        '</div>';
+                });
+                html += '</div>';
+
+                panel.innerHTML = html;
+                panel.classList.remove("hidden");
+                btnCopy.classList.remove("hidden");
+                btnClear.classList.remove("hidden");
+                renderVectorMap();
+            };
+
+            window.copyLockdownOrder = function () {
+                if (!activeLockdownDesa) return;
+                const v = VILLAGES.find(function (item) { return item.desa === activeLockdownDesa; });
+                const text = "🚨 *PERINTAH PENYEKATAN TIM JAGAL*\n" +
+                    "Titik Giat: *" + v.desa + " (Kec. " + v.kec + ")*\n" +
+                    "1. Sekat Jembatan Air Tiris – Muara Jalai\n" +
+                    "2. Sekat Jembatan Penyasawan – Kampung Panjang\n" +
+                    "3. Sekat Jembatan Rumbio – Teratak & Simpang Lintas PKU-BKN\n" +
+                    "Pantau kendaraan mencurigakan sesuai ciri TO. Segera merapat!";
+                copyToClipboard(text, "Perintah penyekatan berhasil disalin!");
+            };
+
+            // =========================================================
+            // VILLAGE DETAIL & 33 DESA GRID
+            // =========================================================
+            window.openVillageDetail = function (desaName) {
+                const v = VILLAGES.find(function (item) { return item.desa === desaName; });
+                if (!v) return;
+                const data = getActiveData();
+                const cepus = data.cepu.filter(function (c) { return c.desa === desaName; });
+                const tos = data.tos.filter(function (t) { return t.desa === desaName; });
+                const gadais = data.gadai.filter(function (g) { return g.desa === desaName; });
+
+                document.getElementById("vd-kec-badge").textContent = "KEC. " + v.kec.toUpperCase();
+                document.getElementById("vd-title").textContent = v.desa + " (" + cepus.length + "/3 Cepu)";
+                document.getElementById("vd-kring").textContent = v.kring + " • " + v.lat + ", " + v.lng;
+
+                let body = '<div class="bg-slate-950 border border-slate-800 rounded-xl p-3">' +
+                    '<div class="font-bold text-amber-400 mb-1.5">🕵️ Jaring Cepu (' + cepus.length + '/3):</div>';
+                if (cepus.length === 0) {
+                    body += '<div class="text-rose-400">Belum ada Cepu (Target minimal 3 orang).</div>';
+                } else {
+                    cepus.forEach(function (c) {
+                        body += '<div class="py-1 border-b border-slate-800/80 last:border-0 flex justify-between">' +
+                            '<span class="font-bold text-white">' + c.sandi + ' <span class="text-slate-400 font-normal">(' + c.spesialis + ')</span></span>' +
+                            '<span class="font-mono text-emerald-400">' + c.grade.split(" ")[0] + '</span>' +
+                            '</div>';
+                    });
+                }
+                body += '</div>';
+
+                body += '<div class="bg-slate-950 border border-slate-800 rounded-xl p-3">' +
+                    '<div class="font-bold text-rose-400 mb-1.5">🎯 Target Operasi (' + tos.length + '):</div>';
+                if (tos.length === 0) {
+                    body += '<div class="text-slate-500">Nihil TO terplot di desa ini.</div>';
+                } else {
+                    tos.forEach(function (t) {
+                        body += '<div class="py-1 border-b border-slate-800/80 last:border-0">' +
+                            '<span class="font-bold text-white">' + t.nama + '</span> [' + t.jenis + ' • ' + t.status + ']' +
+                            '<div class="text-slate-400">' + t.modus + '</div>' +
+                            '</div>';
+                    });
+                }
+                body += '</div>';
+
+                if (gadais.length > 0) {
+                    body += '<div class="bg-slate-950 border border-slate-800 rounded-xl p-3">' +
+                        '<div class="font-bold text-purple-400 mb-1">🏪 Titik Gadai / Penadah (' + gadais.length + '):</div>';
+                    gadais.forEach(function (g) {
+                        body += '<div class="text-white font-semibold">' + g.nama + ' <span class="text-slate-400 font-normal">(' + g.kategori + ')</span></div>';
+                    });
+                    body += '</div>';
+                }
+
+                document.getElementById("vd-body").innerHTML = body;
+                document.getElementById("vd-actions").innerHTML =
+                    '<button type="button" onclick="closeModal(\'modal-village-detail\'); openCepuModal(\'' + v.kec + '\', \'' + v.desa + '\')" class="py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-[11px] font-extrabold">+ Cepu</button>' +
+                    '<button type="button" onclick="closeModal(\'modal-village-detail\'); openToModal(\'' + v.kec + '\', \'' + v.desa + '\')" class="py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-[11px] font-bold">+ Plot TO</button>' +
+                    '<button type="button" onclick="closeModal(\'modal-village-detail\'); switchTab(\'peta\'); activateLockdown(\'' + v.desa + '\')" class="py-2 bg-slate-800 hover:bg-slate-700 border border-rose-500/40 text-rose-300 rounded-xl text-[11px] font-bold">🚨 Sekat</button>';
+
+                document.getElementById("modal-village-detail").classList.remove("hidden");
+            };
+
+            window.renderDesaGrid = function () {
+                const data = getActiveData();
+                const kecFlt = document.getElementById("filter-desa-kec").value;
+                const stFlt = document.getElementById("filter-desa-status").value;
+                const q = document.getElementById("filter-desa-search").value.trim().toLowerCase();
+
+                const list = VILLAGES.filter(function (v) {
+                    const cnt = data.cepu.filter(function (c) { return c.desa === v.desa; }).length;
+                    if (kecFlt !== "ALL" && v.kec !== kecFlt) return false;
+                    if (stFlt === "RED" && cnt !== 0) return false;
+                    if (stFlt === "YELLOW" && (cnt < 1 || cnt > 2)) return false;
+                    if (stFlt === "GREEN" && cnt < 3) return false;
+                    if (q && !v.desa.toLowerCase().includes(q)) return false;
+                    return true;
+                });
+
+                document.getElementById("desa-grid-container").innerHTML = list.map(function (v) {
+                    const cepus = data.cepu.filter(function (c) { return c.desa === v.desa; });
+                    const cnt = cepus.length;
+                    const toCnt = data.tos.filter(function (t) { return t.desa === v.desa && t.status !== "Tertangkap"; }).length;
+
+                    let badgeCls = "bg-rose-500/15 text-rose-400 border-rose-500/30";
+                    let statusLbl = "0/3 BLIND SPOT";
+                    if (cnt >= 3) { badgeCls = "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"; statusLbl = cnt + "/3 SIAP OPS"; }
+                    else if (cnt >= 1) { badgeCls = "bg-amber-500/15 text-amber-300 border-amber-500/30"; statusLbl = cnt + "/3 KURANG " + (3 - cnt); }
+
+                    return '<div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">' +
+                        '<div>' +
+                        '<div class="flex items-start justify-between gap-2">' +
+                        '<div>' +
+                        '<div class="text-[10px] font-bold text-slate-400">Kec. ' + v.kec + '</div>' +
+                        '<div class="text-sm font-extrabold text-white">' + v.desa + '</div>' +
+                        '</div>' +
+                        '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold border ' + badgeCls + '">' + statusLbl + '</span>' +
+                        '</div>' +
+                        '<div class="mt-2 flex flex-wrap gap-1">' +
+                        (cepus.length ? cepus.map(function (c) {
+                            return '<span class="px-2 py-0.5 bg-slate-900 border border-slate-700 rounded text-[10px] text-amber-200 font-semibold">' + c.sandi + '</span>';
+                        }).join("") : '<span class="text-[11px] text-slate-500 italic">Belum ada Cepu terdaftar</span>') +
+                        '</div>' +
+                        '</div>' +
+                        '<div class="flex items-center justify-between pt-2 border-t border-slate-800/80">' +
+                        '<span class="text-[10px] font-bold ' + (toCnt > 0 ? "text-rose-400" : "text-slate-500") + '">' + (toCnt > 0 ? "🎯 " + toCnt + " TO Aktif" : "Nihil TO") + '</span>' +
+                        '<button type="button" onclick="openCepuModal(\'' + v.kec + '\', \'' + v.desa + '\')" class="px-2.5 py-1 bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/30 rounded-lg text-[11px] font-bold transition">+ Tambah Cepu</button>' +
+                        '</div>' +
+                        '</div>';
+                }).join("");
+            };
+
+            // =========================================================
+            // CEPU, TO, GADAI, INTEL & UTILITIES
+            // =========================================================
+            function maskPhone(hp, id) {
+                if (!hp) return "-";
+                if (revealedPhones[id]) return hp;
+                if (hp.length <= 6) return "****";
+                return hp.slice(0, 4) + "****" + hp.slice(-3);
+            }
+            window.toggleRevealPhone = function (id) { revealedPhones[id] = !revealedPhones[id]; renderCepuList(); };
+
+            window.renderCepuList = function () {
+                const data = getActiveData();
+                const kec = document.getElementById("filter-cepu-kec").value;
+                const sp = document.getElementById("filter-cepu-spesialis").value;
+                const q = document.getElementById("filter-cepu-search").value.trim().toLowerCase();
+
+                const list = data.cepu.filter(function (c) {
+                    if (kec !== "ALL" && c.kec !== kec) return false;
+                    if (sp !== "ALL" && c.spesialis !== sp) return false;
+                    if (q && !c.sandi.toLowerCase().includes(q) && !c.desa.toLowerCase().includes(q) && !(c.catatan || "").toLowerCase().includes(q)) return false;
+                    return true;
+                });
+
+                const container = document.getElementById("cepu-list-container");
+                if (list.length === 0) {
+                    container.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-slate-500">Tidak ada data Cepu sesuai filter.</div>';
+                    return;
+                }
+
+                container.innerHTML = list.map(function (c) {
+                    return '<div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">' +
+                        '<div class="flex items-start justify-between">' +
+                        '<div>' +
+                        '<div class="flex items-center gap-2">' +
+                        '<span class="text-sm font-extrabold text-white">' + c.sandi + '</span>' +
+                        '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">' + c.grade + '</span>' +
+                        '</div>' +
+                        '<div class="text-[11px] text-slate-400 mt-0.5">' + c.desa + ' • Kec. ' + c.kec + ' • <span class="text-amber-300 font-semibold">' + c.spesialis + '</span></div>' +
+                        '</div>' +
+                        '<button type="button" onclick="deleteItem(\'cepu\', \'' + c.id + '\')" class="text-slate-500 hover:text-rose-400 text-xs font-bold">Hapus</button>' +
+                        '</div>' +
+                        '<p class="text-xs text-slate-300 bg-slate-900/90 p-2 rounded-lg">' + (c.catatan || "-") + '</p>' +
+                        '<div class="flex items-center justify-between pt-1">' +
+                        '<div class="flex items-center gap-2">' +
+                        '<span class="font-mono text-xs text-emerald-400">' + maskPhone(c.hp, c.id) + '</span>' +
+                        '<button type="button" onclick="toggleRevealPhone(\'' + c.id + '\')" class="text-[10px] text-slate-400 underline">' + (revealedPhones[c.id] ? "Tutup" : "Lihat") + '</button>' +
+                        '</div>' +
+                        '<button type="button" onclick="openToModal(\'' + c.kec + '\', \'' + c.desa + '\')" class="px-2.5 py-1 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 rounded-lg text-[10px] font-bold">+ Plot TO</button>' +
+                        '</div>' +
+                        '</div>';
+                }).join("");
+            };
+
+            window.openCepuModal = function (presetKec, presetDesa) {
+                document.getElementById("form-cepu").reset();
+                populateKecamatanDropdown("cepu-kec", presetKec || "Kampar");
+                populateDesaDropdown("cepu-kec", "cepu-desa", presetDesa);
+                document.getElementById("modal-cepu").classList.remove("hidden");
+            };
+
+            window.saveCepu = function (e) {
+                e.preventDefault();
+                if (isDecoyMode) { showToast("Mode Patroli Rutin: Penyimpanan dinonaktifkan."); return; }
+                const item = {
+                    id: "c_" + Date.now(),
+                    sandi: document.getElementById("cepu-sandi").value.trim(),
+                    hp: document.getElementById("cepu-hp").value.trim(),
+                    kec: document.getElementById("cepu-kec").value,
+                    desa: document.getElementById("cepu-desa").value,
+                    spesialis: document.getElementById("cepu-spesialis").value,
+                    grade: document.getElementById("cepu-grade").value,
+                    catatan: document.getElementById("cepu-catatan").value.trim()
+                };
+                state.cepu.unshift(item);
+                saveState();
+                closeModal("modal-cepu");
+                refreshAll();
+                showToast("Cepu " + item.sandi + " ditambahkan ke " + item.desa);
+            };
+
+            window.renderToList = function () {
+                const data = getActiveData();
+                const jenis = document.getElementById("filter-to-jenis").value;
+                const status = document.getElementById("filter-to-status").value;
+
+                const list = data.tos.filter(function (t) {
+                    if (jenis !== "ALL" && t.jenis !== jenis) return false;
+                    if (status !== "ALL" && t.status !== status) return false;
+                    return true;
+                });
+
+                const container = document.getElementById("to-list-container");
+                if (list.length === 0) {
+                    container.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-slate-500">Belum ada Target Operasi (TO) pada filter ini.</div>';
+                    return;
+                }
+
+                container.innerHTML = list.map(function (t) {
+                    const stBadge = t.status === "A1 Siap Tangkap"
+                        ? "bg-rose-600 text-white"
+                        : (t.status === "Tertangkap" ? "bg-emerald-600/20 text-emerald-400 border border-emerald-500/40" : "bg-amber-500/20 text-amber-300 border border-amber-500/40");
+
+                    return '<div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2.5">' +
+                        '<div class="flex items-start justify-between gap-2">' +
+                        '<div>' +
+                        '<div class="flex items-center gap-2">' +
+                        '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-red-600/25 text-red-300">' + t.jenis.toUpperCase() + '</span>' +
+                        '<span class="text-sm font-extrabold text-white">' + t.nama + '</span>' +
+                        '</div>' +
+                        '<div class="text-[11px] text-slate-400 mt-0.5">Basis: <strong class="text-slate-200">' + t.desa + '</strong> (Kec. ' + t.kec + ')</div>' +
+                        '</div>' +
+                        '<span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold ' + stBadge + '">' + t.status + '</span>' +
+                        '</div>' +
+                        '<div class="text-xs font-mono text-amber-300 bg-slate-900 px-2.5 py-1.5 rounded-lg">🏍️ Kendaraan/Plat: ' + (t.kendaraan || "Belum teridentifikasi") + '</div>' +
+                        '<p class="text-xs text-slate-300">' + (t.modus || "-") + '</p>' +
+                        '<div class="flex flex-wrap gap-1.5 text-[10px] font-bold">' +
+                        '<span class="px-2 py-0.5 rounded ' + (t.sprint ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-500") + '">' + (t.sprint ? "✓" : "○") + ' Sprint</span>' +
+                        '<span class="px-2 py-0.5 rounded ' + (t.jalur ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-500") + '">' + (t.jalur ? "✓" : "○") + ' Jalur Tikus</span>' +
+                        '<span class="px-2 py-0.5 rounded ' + (t.saksi ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-500") + '">' + (t.saksi ? "✓" : "○") + ' Saksi Netral</span>' +
+                        '<span class="px-2 py-0.5 rounded ' + (t.bb ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-500") + '">' + (t.bb ? "✓" : "○") + ' Skenario BB</span>' +
+                        '</div>' +
+                        '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">' +
+                        '<button type="button" onclick="switchTab(\'peta\'); activateLockdown(\'' + t.desa + '\')" class="px-3 py-1.5 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 rounded-lg text-[11px] font-bold">🚨 Sekat Jalur di Peta</button>' +
+                        '<div class="flex gap-1.5">' +
+                        (t.status !== "Tertangkap" ? '<button type="button" onclick="markToCaught(\'' + t.id + '\')" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-bold">✓ Selesai</button>' : '') +
+                        '<button type="button" onclick="deleteItem(\'tos\', \'' + t.id + '\')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-rose-900 text-slate-300 rounded-lg text-[11px] font-bold">Hapus</button>' +
+                        '</div>' +
+                        '</div>' +
+                        '</div>';
+                }).join("");
+            };
+
+            window.openToModal = function (presetKec, presetDesa) {
+                document.getElementById("form-to").reset();
+                populateKecamatanDropdown("to-kec", presetKec || "Kampar");
+                populateDesaDropdown("to-kec", "to-desa", presetDesa);
+                document.getElementById("modal-to").classList.remove("hidden");
+            };
+
+            window.saveTo = function (e) {
+                e.preventDefault();
+                if (isDecoyMode) { showToast("Mode Patroli Rutin: Penyimpanan dinonaktifkan."); return; }
+                const item = {
+                    id: "t_" + Date.now(),
+                    nama: document.getElementById("to-nama").value.trim(),
+                    jenis: document.getElementById("to-jenis").value,
+                    kec: document.getElementById("to-kec").value,
+                    desa: document.getElementById("to-desa").value,
+                    kendaraan: document.getElementById("to-kendaraan").value.trim(),
+                    status: document.getElementById("to-status").value,
+                    modus: document.getElementById("to-modus").value.trim(),
+                    sprint: document.getElementById("chk-sprint").checked,
+                    jalur: document.getElementById("chk-jalur").checked,
+                    saksi: document.getElementById("chk-saksi").checked,
+                    bb: document.getElementById("chk-bb").checked
+                };
+                state.tos.unshift(item);
+                saveState();
+                closeModal("modal-to");
+                refreshAll();
+                showToast("TO " + item.nama + " berhasil diplot!");
+            };
+
+            window.markToCaught = function (id) {
+                if (isDecoyMode) return;
+                const target = state.tos.find(function (t) { return t.id === id; });
+                if (target) { target.status = "Tertangkap"; saveState(); refreshAll(); showToast("Status TO diperbarui: TERTANGKAP!"); }
+            };
+
+            window.renderGadaiList = function () {
+                const data = getActiveData();
+                const kat = document.getElementById("filter-gadai-kategori").value;
+                const q = document.getElementById("filter-gadai-search").value.trim().toLowerCase();
+
+                const list = data.gadai.filter(function (g) {
+                    if (kat !== "ALL" && g.kategori !== kat) return false;
+                    if (q && !g.nama.toLowerCase().includes(q) && !g.desa.toLowerCase().includes(q) && !(g.catatan || "").toLowerCase().includes(q)) return false;
+                    return true;
+                });
+
+                const container = document.getElementById("gadai-list-container");
+                if (list.length === 0) {
+                    container.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-slate-500">Belum ada data tempat gadai / penadah.</div>';
+                    return;
+                }
+
+                container.innerHTML = list.map(function (g) {
+                    return '<div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">' +
+                        '<div class="flex items-start justify-between">' +
+                        '<div>' +
+                        '<div class="text-sm font-extrabold text-white">🏪 ' + g.nama + '</div>' +
+                        '<div class="text-[11px] text-slate-400">' + g.desa + ' • Kec. ' + g.kec + ' • Pengelola: <strong class="text-slate-200">' + (g.pemilik || "-") + '</strong></div>' +
+                        '</div>' +
+                        '<button type="button" onclick="deleteItem(\'gadai\', \'' + g.id + '\')" class="text-xs text-slate-500 hover:text-rose-400 font-bold">Hapus</button>' +
+                        '</div>' +
+                        '<div class="flex flex-wrap gap-1.5">' +
+                        '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">' + g.kategori + '</span>' +
+                        '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-amber-300">' + g.status + '</span>' +
+                        '</div>' +
+                        '<p class="text-xs text-slate-300 bg-slate-900 p-2 rounded-lg">' + (g.catatan || "-") + '</p>' +
+                        '</div>';
+                }).join("");
+            };
+
+            window.openGadaiModal = function () {
+                document.getElementById("form-gadai").reset();
+                populateKecamatanDropdown("gadai-kec", "Kampar");
+                populateDesaDropdown("gadai-kec", "gadai-desa");
+                document.getElementById("modal-gadai").classList.remove("hidden");
+            };
+
+            window.saveGadai = function (e) {
+                e.preventDefault();
+                if (isDecoyMode) return;
+                const item = {
+                    id: "g_" + Date.now(),
+                    nama: document.getElementById("gadai-nama").value.trim(),
+                    pemilik: document.getElementById("gadai-pemilik").value.trim(),
+                    kec: document.getElementById("gadai-kec").value,
+                    desa: document.getElementById("gadai-desa").value,
+                    kategori: document.getElementById("gadai-kategori").value,
+                    status: document.getElementById("gadai-status").value,
+                    catatan: document.getElementById("gadai-catatan").value.trim()
+                };
+                state.gadai.unshift(item);
+                saveState();
+                closeModal("modal-gadai");
+                refreshAll();
+                showToast("Titik gadai/penadah " + item.nama + " tersimpan!");
+            };
+
+            window.runGlobalIntelSearch = function (query) {
+                const q = query.trim().toLowerCase();
+                const box = document.getElementById("global-intel-results");
+                if (!q) {
+                    box.innerHTML = "Ketik kata kunci di atas untuk melacak di seluruh database TO, Cepu, dan Tempat Gadai secara instan.";
+                    return;
+                }
+                const data = getActiveData();
+                let hits = [];
+
+                data.tos.forEach(function (t) {
+                    if ((t.nama + " " + t.kendaraan + " " + t.modus + " " + t.desa).toLowerCase().includes(q)) {
+                        hits.push("🎯 <strong>[TO " + t.jenis + "]</strong> " + t.nama + " (" + t.desa + ") — " + t.kendaraan + " | " + t.modus);
+                    }
+                });
+                data.cepu.forEach(function (c) {
+                    if ((c.sandi + " " + c.hp + " " + c.catatan + " " + c.desa).toLowerCase().includes(q)) {
+                        hits.push("🕵️ <strong>[CEPU]</strong> " + c.sandi + " (" + c.desa + ") — HP: " + c.hp + " | " + c.catatan);
+                    }
+                });
+                data.gadai.forEach(function (g) {
+                    if ((g.nama + " " + g.pemilik + " " + g.catatan + " " + g.desa).toLowerCase().includes(q)) {
+                        hits.push("🏪 <strong>[GADAI/PENADAH]</strong> " + g.nama + " (" + g.desa + ") — " + g.catatan);
+                    }
+                });
+
+                box.innerHTML = hits.length
+                    ? hits.map(function (h) { return '<div class="p-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-200">' + h + '</div>'; }).join("")
+                    : '<div class="text-rose-400">Tidak ditemukan kecocokan untuk "' + query + '".</div>';
+            };
+
+            window.calcNarcoticsLaw = function () {
+                const jenis = document.getElementById("bb-jenis").value;
+                const val = parseFloat(document.getElementById("bb-berat").value);
+                const box = document.getElementById("bb-result-box");
+
+                if (isNaN(val) || val <= 0) {
+                    box.innerHTML = '<div class="text-slate-400">Masukkan perkiraan berat/jumlah BB di atas untuk melihat klasifikasi pasal & ambang batas SEMA.</div>';
+                    return;
+                }
+
+                let batasSema = 1.0;
+                let satuan = "gram";
+                if (jenis === "ganja") batasSema = 5.0;
+                if (jenis === "ekstasi") { batasSema = 8; satuan = "butir"; }
+
+                if (val <= batasSema) {
+                    box.innerHTML = '<div class="font-bold text-amber-300">⚖️ DI BAWAH AMBANG BATAS SEMA NO. 4/2010 (≤ ' + batasSema + ' ' + satuan + ')</div>' +
+                        '<div class="text-slate-300 mt-1">• Acuan asesmen / TAT jika murni penyalahguna.<br>• Tetap cermati <strong>Pasal 112 / 111 Jo. Pasal 127 UU No. 35/2009</strong> bila ada timbangan, plastik klip, atau bukti transaksi.</div>';
+                } else if (val <= 5 && jenis === "sabu") {
+                    box.innerHTML = '<div class="font-bold text-rose-400">🚨 KATEGORI PENGEDAR / MENGUASAI (> 1 gram s/d 5 gram)</div>' +
+                        '<div class="text-slate-300 mt-1">• Acuan <strong>Pasal 114 ayat (1) Subs. Pasal 112 ayat (1) UU No. 35/2009</strong>.<br>• Lakukan pengembangan cepat jaringan di atasnya.</div>';
+                } else {
+                    box.innerHTML = '<div class="font-bold text-rose-500">🔥 KATEGORI BANDAR / BERAT MELEBIHI 5 GRAM</div>' +
+                        '<div class="text-slate-300 mt-1">• Acuan <strong>Pasal 114 ayat (2) Subs. Pasal 112 ayat (2) UU No. 35/2009</strong>.<br>• Pastikan saksi netral RT/Kadus, segel BB, dan dokumentasi video utuh.</div>';
+                }
+            };
+
+            window.renderSaksiList = function () {
+                const data = getActiveData();
+                const container = document.getElementById("saksi-list-container");
+                if (data.saksi.length === 0) {
+                    container.innerHTML = '<div class="text-xs text-slate-500">Belum ada data saksi netral desa.</div>';
+                    return;
+                }
+                container.innerHTML = data.saksi.map(function (s) {
+                    return '<div class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between text-xs">' +
+                        '<div>' +
+                        '<div class="font-bold text-white">' + s.nama + ' <span class="text-emerald-400 font-normal">(' + s.jabatan + ')</span></div>' +
+                        '<div class="text-[11px] text-slate-400">' + s.desa + ' • Kec. ' + s.kec + ' • <span class="font-mono text-slate-200">' + s.hp + '</span></div>' +
+                        '</div>' +
+                        '<button type="button" onclick="deleteItem(\'saksi\', \'' + s.id + '\')" class="text-slate-500 hover:text-rose-400 font-bold">✕</button>' +
+                        '</div>';
+                }).join("");
+            };
+
+            window.openSaksiModal = function () {
+                document.getElementById("form-saksi").reset();
+                populateKecamatanDropdown("saksi-kec", "Kampar");
+                populateDesaDropdown("saksi-kec", "saksi-desa");
+                document.getElementById("modal-saksi").classList.remove("hidden");
+            };
+
+            window.saveSaksi = function (e) {
+                e.preventDefault();
+                if (isDecoyMode) return;
+                state.saksi.unshift({
+                    id: "s_" + Date.now(),
+                    nama: document.getElementById("saksi-nama").value.trim(),
+                    jabatan: document.getElementById("saksi-jabatan").value.trim(),
+                    kec: document.getElementById("saksi-kec").value,
+                    desa: document.getElementById("saksi-desa").value,
+                    hp: document.getElementById("saksi-hp").value.trim()
+                });
+                saveState();
+                closeModal("modal-saksi");
+                refreshAll();
+                showToast("Kontak saksi netral desa tersimpan.");
+            };
+
+            window.renderNetworkGraph = function () {
+                const data = getActiveData();
+                const container = document.getElementById("network-graph-container");
+                container.innerHTML = ["Kampar", "Kampar Utara", "Rumbio Jaya"].map(function (k) {
+                    const tos = data.tos.filter(function (t) { return t.kec === k; });
+                    const gadais = data.gadai.filter(function (g) { return g.kec === k; });
+                    const cepus = data.cepu.filter(function (c) { return c.kec === k; });
+
+                    return '<div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">' +
+                        '<div class="font-extrabold text-amber-400 border-b border-slate-800 pb-1">SEKTOR KEC. ' + k.toUpperCase() + '</div>' +
+                        '<div><span class="text-slate-400">TO:</span> ' + (tos.length ? tos.map(function (t) { return '<span class="text-rose-300 font-bold">' + t.nama + '</span> (' + t.desa + ')'; }).join(", ") : '<span class="text-slate-600">Nihil</span>') + '</div>' +
+                        '<div><span class="text-slate-400">Gadai/Penadah:</span> ' + (gadais.length ? gadais.map(function (g) { return '<span class="text-purple-300 font-bold">' + g.nama + '</span> (' + g.desa + ')'; }).join(", ") : '<span class="text-slate-600">Nihil</span>') + '</div>' +
+                        '<div><span class="text-slate-400">Jaring Cepu:</span> <span class="text-emerald-400 font-bold">' + cepus.length + ' Personel</span></div>' +
+                        '</div>';
+                }).join("");
+            };
+
+            function populateKecamatanDropdown(selectId, selectedKec) {
+                const sel = document.getElementById(selectId);
+                sel.innerHTML = '<option value="Kampar">Kampar</option><option value="Kampar Utara">Kampar Utara</option><option value="Rumbio Jaya">Rumbio Jaya</option>';
+                if (selectedKec) sel.value = selectedKec;
+            }
+
+            window.populateDesaDropdown = function (kecSelectId, desaSelectId, selectedDesa) {
+                const kec = document.getElementById(kecSelectId).value;
+                const sel = document.getElementById(desaSelectId);
+                sel.innerHTML = "";
+                VILLAGES.filter(function (v) { return v.kec === kec; }).forEach(function (v) {
+                    const opt = document.createElement("option");
+                    opt.value = v.desa;
+                    opt.textContent = v.desa;
+                    sel.appendChild(opt);
+                });
+                if (selectedDesa) sel.value = selectedDesa;
+            };
+
+            window.deleteItem = function (collection, id) {
+                if (isDecoyMode) return;
+                state[collection] = state[collection].filter(function (item) { return item.id !== id; });
+                saveState();
+                refreshAll();
+                showToast("Data berhasil dihapus.");
+            };
+
+            window.closeModal = function (id) { document.getElementById(id).classList.add("hidden"); };
+
+            function copyToClipboard(text, successMsg) {
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand("copy"); showToast(successMsg); }
+                catch (e) { showToast("Gagal menyalin teks."); }
+                document.body.removeChild(ta);
+            }
+
+            window.shareTeamGPS = function () {
+                if (navigator.geolocation) {
+                    showToast("Mengambil titik koordinat GPS...");
+                    navigator.geolocation.getCurrentPosition(function (pos) {
+                        const lat = pos.coords.latitude.toFixed(6);
+                        const lng = pos.coords.longitude.toFixed(6);
+                        const msg = "📍 *POSISI TIM JAGAL (KRING-33)*\nKoordinat: " + lat + ", " + lng + "\nMaps: https://maps.google.com/?q=" + lat + "," + lng;
+                        copyToClipboard(msg, "Koordinat GPS & link Maps disalin!");
+                    }, function () {
+                        const fallback = "📍 *POSISI TIM JAGAL (POROS AIR TIRIS)*\nKoordinat: 0.343200, 101.096500\nMaps: https://maps.google.com/?q=0.3432,101.0965";
+                        copyToClipboard(fallback, "GPS perangkat terkunci, koordinat poros Air Tiris disalin.");
+                    }, { timeout: 5000 });
+                } else {
+                    showToast("Browser tidak mendukung GPS.");
+                }
+            };
+
+            window.generateCommanderReport = function () {
+                const data = getActiveData();
+                let siap = 0;
+                VILLAGES.forEach(function (v) {
+                    if (data.cepu.filter(function (c) { return c.desa === v.desa; }).length >= 3) siap++;
+                });
+                const text = "📋 *LAPORAN GIAT TIM JAGAL • KRING-33 POLSEK KAMPAR*\n" +
+                    "Wilayah: Kec. Kampar, Kampar Utara & Rumbio Jaya (33 Desa)\n" +
+                    "• Jaring Cepu Aktif: *" + data.cepu.length + " Orang* (" + siap + "/33 Desa ≥3 Cepu)\n" +
+                    "• Target Operasi Aktif: *" + data.tos.filter(function (t) { return t.status !== "Tertangkap"; }).length + " Target*\n" +
+                    "• Titik Gadai/Penadah: *" + data.gadai.length + " Lokasi*\n" +
+                    "Giat lapangan berjalan lancar.";
+                copyToClipboard(text, "Laporan pimpinan berhasil disalin!");
+            };
+
+            window.openBackupModal = function () { document.getElementById("modal-backup").classList.remove("hidden"); };
+
+            window.exportJSON = function () {
+                const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "BACKUP_JAGAL_COMMAND_" + new Date().toISOString().slice(0, 10) + ".json";
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast("File backup JSON diunduh!");
+            };
+
+            window.importJSON = function (e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    try {
+                        const imported = JSON.parse(ev.target.result);
+                        if (imported && Array.isArray(imported.cepu)) {
+                            state = Object.assign({}, DEFAULT_STATE, imported);
+                            saveState();
+                            renderUnitLogos();
+                            refreshAll();
+                            closeModal("modal-backup");
+                            showToast("Data backup berhasil dipulihkan!");
+                        } else { showToast("Format file JSON tidak valid."); }
+                    } catch (err) { showToast("Gagal membaca file backup."); }
+                };
+                reader.readAsText(file);
+            };
+
+            window.resetDemoData = function () {
+                const keepLogo = state.customLogoDataUrl || "";
+                state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+                state.customLogoDataUrl = keepLogo;
+                saveState();
+                refreshAll();
+                closeModal("modal-backup");
+                showToast("Database direset ke data awal simulasi.");
+            };
+
+            // INIT
+            renderUnitLogos();
+            updatePinUI();
+        })();
+    </script>
+</body>
+</html>
